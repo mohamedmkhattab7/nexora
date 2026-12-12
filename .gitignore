@@ -1,0 +1,10 @@
+node_modules/
+.expo/
+android/
+ios/
+dist/
+*.log
+*.jks
+release*.keystore
+*.keystore
+!keystore/debug.keystore
