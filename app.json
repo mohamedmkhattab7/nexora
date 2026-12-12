@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "NEXORA",
+    "slug": "nexora",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0C101B"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "plugins": [
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "NEXORA needs access to your photos to set your profile picture."
+        }
+      ],
+      "expo-document-picker",
+      "./plugins/withSigning"
+    ],
+    "android": {
+      "package": "com.nexora.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0C101B"
+      },
+      "permissions": [
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.nexora.app"
+    },
+    "scheme": "nexora"
+  }
+}

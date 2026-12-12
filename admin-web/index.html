@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXORA Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--y:#FFC21A;--bg:#f3f5fa;--side:#10131d;--card:#fff;--tx:#10162a;--mut:#667089;--bd:#e3e7f1;--ok:#16a34a;--err:#dc2626;--blue:#2563eb}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+.login{max-width:360px;margin:12vh auto;background:var(--card);padding:28px;border-radius:16px;border:1px solid var(--bd)}
+input,select{width:100%;padding:11px;margin:6px 0;border:1px solid var(--bd);border-radius:10px;font:inherit}
+button{cursor:pointer;border:0;border-radius:9px;padding:9px 14px;font-weight:700;background:var(--y);color:#1a1300}
+button.o{background:#fff;border:1px solid var(--bd);color:var(--tx)}button.d{background:var(--err);color:#fff}button.s{padding:5px 10px;font-size:12px}
+.app{display:flex;min-height:100vh}.side{width:230px;background:var(--side);color:#cfd5e6;padding:18px 12px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:900;letter-spacing:3px;font-size:20px;margin:0 8px 20px}
+.brand svg{width:34px}.side a{display:block;padding:11px 14px;border-radius:10px;margin-bottom:4px;cursor:pointer;font-weight:600}
+.side a.on{background:var(--y);color:#1a1300}.main{flex:1;padding:24px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}h1{margin:0;font-size:26px}h2{font-size:16px;margin:0 0 12px}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}.big{font-size:30px;font-weight:800}.mut{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--bd);font-size:14px}th{color:var(--mut);font-weight:600}
+.tag{padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#e8edf9;color:var(--blue)}.tag.ok{background:#dcfce7;color:var(--ok)}.tag.w{background:#fef3c7;color:#b45309}.tag.e{background:#fee2e2;color:var(--err)}
+.wrap{overflow-x:auto}.row{display:flex;gap:6px;flex-wrap:wrap}.hide{display:none}
+@media(max-width:760px){.side{display:none}}
+</style></head><body>
+<div id="login" class="login"><h2 style="font-size:22px">NEXORA Admin</h2><div class="mut">Owner sign in</div>
+<input id="em" placeholder="Email" autocapitalize="none"><input id="pw" type="password" placeholder="Password">
+<button style="width:100%;margin-top:8px" onclick="signIn()">Login</button><div id="lerr" class="mut" style="color:#dc2626;margin-top:8px"></div></div>
+<div id="app" class="app hide">
+<div class="side"><div class="brand"><svg viewBox="0 0 100 100"><path d="M18 52a32 32 0 0 1 64 0z" fill="#FFC21A"/><rect x="8" y="54" width="84" height="9" rx="4" fill="#FFC21A"/><circle cx="50" cy="82" r="14" fill="none" stroke="#FFC21A" stroke-width="8"/></svg>NEXORA</div>
+<a data-p="dash" class="on">Dashboard</a><a data-p="users">Users</a><a data-p="jobs">Jobs</a><a data-p="reports">Reports</a><a data-p="ads">Advertisements</a><a onclick="out()">Logout</a></div>
+<div class="main"><div class="top"><div><h1 id="title">Dashboard Overview</h1><div class="mut">Platform insights and statistics</div></div><button class="o" onclick="load()">Refresh</button></div><div id="view"></div></div></div>
+<script>
+const sb=supabase.createClient("https://fdhvfgwaibmstmypljly.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkaHZmZ3dhaWJtc3RteXBsamx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MDczNTYsImV4cCI6MjExMjQ4MzM1Nn0.aFgeeBfb2GOkVnpE9tLOFd6EUJvago8dWzEdprTRAjk");
+let S=null,U=[],J=[],R=[],AD=[],page='dash';
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function signIn(){$('lerr').textContent='';const{error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});if(error)return $('lerr').textContent=error.message;boot()}
+async function out(){await sb.auth.signOut();location.reload()}
+async function boot(){const{data:{session}}=await sb.auth.getSession();if(!session)return;
+ const{data:me}=await sb.from('profiles').select('role').eq('id',session.user.id).single();
+ if(me?.role!=='admin'){await sb.auth.signOut();$('lerr').textContent='This account is not an owner account.';return}
+ $('login').classList.add('hide');$('app').classList.remove('hide');load()}
+document.querySelectorAll('.side a[data-p]').forEach(a=>a.onclick=()=>{page=a.dataset.p;document.querySelectorAll('.side a').forEach(x=>x.classList.remove('on'));a.classList.add('on');$('title').textContent=a.textContent;render()});
+const PCOLS='id,role,name,company,title,verified,suspended,created_at,cv_public';let pLimit=200;
+async function load(){const[s,u,j,r,a]=await Promise.all([sb.rpc('admin_stats'),sb.from('profiles').select(PCOLS).order('created_at',{ascending:false}).range(0,pLimit-1),sb.from('jobs').select('*').order('created_on',{ascending:false}),sb.from('reports').select('*').order('created_on',{ascending:false}),sb.from('ads').select('*').order('created_at',{ascending:false})]);
+ S=s.data;U=u.data||[];J=j.data||[];R=r.data||[];AD=a.data||[];render()}
+function line(series){const W=560,H=220,p=34;const mx=Math.max(1,...series.map(x=>Math.max(x.users,x.jobs)));const X=i=>p+i*(W-p-8)/Math.max(1,series.length-1),Y=v=>H-24-v*(H-44)/mx;
+ const path=k=>series.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(x[k]).toFixed(1)).join(' ');
+ return `<svg viewBox="0 0 ${W} ${H}" width="100%"><g stroke="#e3e7f1">${[0,.5,1].map(t=>`<line x1="${p}" x2="${W-8}" y1="${Y(mx*t)}" y2="${Y(mx*t)}"/>`).join('')}</g><g fill="#667089" font-size="11">${[0,.5,1].map(t=>`<text x="2" y="${Y(mx*t)+4}">${Math.round(mx*t)}</text>`).join('')}<text x="${p}" y="${H-6}">${series[0]?.d?.slice(5)||''}</text><text x="${W-48}" y="${H-6}">${series.at(-1)?.d?.slice(5)||''}</text></g><path d="${path('users')}" fill="none" stroke="#2563eb" stroke-width="2.5"/><path d="${path('jobs')}" fill="none" stroke="#FFC21A" stroke-width="2.5"/></svg><div class="mut">● <span style="color:#2563eb">Users</span> &nbsp; ● <span style="color:#d99a00">Jobs</span> (last 30 days)</div>`}
+function donut(d){const tot=d.reduce((a,x)=>a+x.c,0)||1,cols=['#2563eb','#FFC21A','#22c55e','#a855f7','#ef4444','#14b8a6'];let a=0;const R=60,C=2*Math.PI*R;
+ const seg=d.map((x,i)=>{const l=x.c/tot*C,o=-a;a+=l;return `<circle r="${R}" cx="80" cy="80" fill="none" stroke="${cols[i%6]}" stroke-width="26" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${o}" transform="rotate(-90 80 80)"/>`}).join('');
+ return `<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 160 160" width="150">${seg}</svg><div>${d.map((x,i)=>`<div style="margin:6px 0"><span style="color:${cols[i%6]}">●</span> ${esc(x.dept)} <b>${Math.round(x.c/tot*100)}%</b></div>`).join('')||'<span class="mut">No data yet</span>'}</div></div>`}
+const st=v=>`<span class="tag ${v==='Verified'?'ok':v==='Pending Review'?'w':v==='Rejected'||v==='Resubmission Required'?'e':''}">${esc(v)}</span>`;
+function usersTable(list,lm=true){return `<div class="wrap"><table><tr><th>Name</th><th>Type</th><th>Company / Title</th><th>Status</th><th>Actions</th></tr>${list.filter(u=>u.role!=='admin').map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.role)}</td><td>${esc(u.company||u.title||'')}</td><td>${st(u.verified)}${u.suspended?' <span class="tag e">Suspended</span>':''}</td><td><div class="row">${u.verified!=='Not Submitted'?`<button class="o s" onclick="docById('${u.id}')">Document</button>`:''}<button class="s" onclick="ver('${u.id}','Verified')">Approve</button><button class="o s" onclick="ver('${u.id}','Resubmission Required')">Resubmit</button><button class="d s" onclick="ver('${u.id}','Rejected')">Reject</button><button class="o s" onclick="susp('${u.id}',${!u.suspended})">${u.suspended?'Unsuspend':'Suspend'}</button></div></td></tr>`).join('')}</table></div>${lm?'<button class="o" onclick="more()">Load more</button>':''}`}
+function render(){const v=$('view');if(!S?.ok&&page==='dash'){v.innerHTML='<div class="card">Could not load statistics. Make sure 0004_verification_avatars_saved.sql was run.</div>';}
+ if(page==='dash'&&S?.ok){v.innerHTML=`<div class="grid g4">${[['Total Users',S.users],['Total Jobs',S.jobs],['Companies',S.companies],['Applications',S.applications]].map(([k,n])=>`<div class="card"><div class="big">${n}</div><div class="mut">${k}</div></div>`).join('')}</div>
+ <div class="grid g2" style="margin-top:14px"><div class="card"><h2>Growth Statistics</h2>${line(S.series)}</div><div class="card"><h2>Top Engineering Departments</h2>${donut(S.depts)}</div></div>
+ <div class="grid g2" style="margin-top:14px"><div class="card"><h2>Pending verification</h2>${usersTable(U.filter(u=>u.verified==='Pending Review').slice(0,8),false)}${U.some(u=>u.verified==='Pending Review')?'':'<span class="mut">Nothing pending.</span>'}</div>
+ <div class="card"><h2>Latest jobs</h2><div class="wrap"><table><tr><th>Title</th><th>Company</th><th>Status</th></tr>${J.slice(0,6).map(j=>`<tr><td>${esc(j.title)}</td><td>${esc(j.company)}</td><td><span class="tag ${j.open?'ok':'e'}">${j.open?'Open':'Closed'}</span></td></tr>`).join('')}</table></div></div></div>`}
+ if(page==='users')v.innerHTML=`<div class="card"><input id="q" placeholder="Search users..." oninput="fq()"><div id="ut">${usersTable(U)}</div></div>`;
+ if(page==='jobs')v.innerHTML=`<div class="card wrap"><table><tr><th>Title</th><th>Company</th><th>Dept</th><th>Date</th><th>Status</th><th></th></tr>${J.map(j=>`<tr><td>${esc(j.title)}</td><td>${esc(j.company)}</td><td>${esc(j.dept)}</td><td>${j.created_on}</td><td><span class="tag ${j.open?'ok':'e'}">${j.open?'Open':'Closed'}</span>${j.featured?' <span class="tag w">Featured</span>':''}</td><td><button class="d s" onclick="delJob('${j.id}')">Delete</button></td></tr>`).join('')}</table></div>`;
+ if(page==='reports')v.innerHTML=`<div class="card wrap"><table><tr><th>Date</th><th>Reason</th><th>Target</th><th>Status</th><th></th></tr>${R.map(r=>`<tr><td>${r.created_on}</td><td>${esc(r.reason)}</td><td>${esc(U.find(u=>u.id===r.target_user_id)?.name||J.find(j=>j.id===r.job_id)?.title||'')}</td><td>${esc(r.status)}</td><td>${r.status!=='resolved'?`<button class="s" onclick="resolve('${r.id}')">Resolve</button>`:''}</td></tr>`).join('')||'<tr><td class="mut">No reports.</td></tr>'}</table></div>`;
+ if(page==='ads')v.innerHTML=`<div class="card"><h2>New advertisement</h2><input id="at" placeholder="Title"><input id="ab" placeholder="Text"><input id="al" placeholder="Link (optional)"><button onclick="addAd()">Add ad</button></div><div class="card wrap" style="margin-top:14px"><table><tr><th>Title</th><th>Text</th><th>Active</th><th></th></tr>${AD.map(a=>`<tr><td>${esc(a.title)}</td><td>${esc(a.body)}</td><td>${a.active?'Yes':'No'}</td><td><div class="row"><button class="o s" onclick="togAd('${a.id}',${!a.active})">${a.active?'Hide':'Show'}</button><button class="d s" onclick="delAd('${a.id}')">Delete</button></div></td></tr>`).join('')}</table></div>`}
+function fq(){const q=$('q').value.toLowerCase();$('ut').innerHTML=usersTable(U.filter(u=>[u.name,u.company,u.title,u.role].join(' ').toLowerCase().includes(q)))}
+async function docById(id){const{data:d}=await sb.rpc('admin_verify_path',{p_user:id});if(!d?.path)return alert('No document');return doc(d.path)}
+async function more(){pLimit+=200;load()}
+async function doc(p){const{data}=await sb.storage.from('verification').createSignedUrl(p,300);if(data)window.open(data.signedUrl,'_blank');else alert('No document')}
+async function ver(id,s){const{error}=await sb.from('profiles').update({verified:s}).eq('id',id);if(error)return alert('Could not update: '+error.message);if(s==='Verified')sb.functions.invoke('purge-verification',{body:{}}).then(()=>{},()=>{});load()}
+async function susp(id,v){await sb.from('profiles').update({suspended:v}).eq('id',id);load()}
+async function delJob(id){if(confirm('Delete this job?')){await sb.from('jobs').delete().eq('id',id);load()}}
+async function resolve(id){await sb.from('reports').update({status:'resolved'}).eq('id',id);load()}
+async function addAd(){await sb.from('ads').insert({title:$('at').value,body:$('ab').value,link:$('al').value||null,active:true});load()}
+async function togAd(id,v){await sb.from('ads').update({active:v}).eq('id',id);load()}
+async function delAd(id){await sb.from('ads').delete().eq('id',id);load()}
+boot();
+</script></body></html>
