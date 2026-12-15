@@ -42,9 +42,9 @@ const APPLY_WHY = 'Until you are verified you can browse jobs, build your profil
 // badges that make a search result worth opening: looking now, when they can start, open to relocation
 const SearchBadges = ({ u }) => (u.looking || u.availableIn || u.relocate) ? (
   <Row style={{ flexWrap: 'wrap', marginTop: 6 }}>
-    {u.looking && <Chip label="بادوّر دلوقتي" on />}
+    {u.looking && <Chip label="Looking now" on />}
     {!!u.availableIn && <Chip label={availableLabel(u.availableIn)} />}
-    {u.relocate && <Chip label="بيقبل النقل" />}
+    {u.relocate && <Chip label="Open to relocation" />}
   </Row>) : null;
 
 export function JobCard({ job, nav }) {
@@ -157,17 +157,17 @@ export function Home({ navigation }) {
 export function People({ navigation }) {
   const { me, searchPeople } = useApp();
   const [q, setQ] = useState(''); const [d, setD] = useState('All'); const [skill, setSkill] = useState('');
-  const [looking, setLooking] = useState(false); const [now, setNow] = useState(false); const [reloc, setReloc] = useState(false);
+  const [looking, setLooking] = useState(false); const [now, setNow] = useState(false);
   const [rows, setRows] = useState([]); const [pg, setPg] = useState(0); const [more, setMore] = useState(false); const [busy, setBusy] = useState(false);
   const runSearch = async (p) => {
     setBusy(true);
-    const r = await searchPeople({ q, dept: d, skill, looking, available: now ? 'now' : null, relocate: reloc }, p);
+    const r = await searchPeople({ q, dept: d, skill, looking, available: now ? 'now' : null }, p);
     setBusy(false);
     if (!r.ok) return Alert.alert('Search failed', r.msg);
     setRows((prev) => (p === 0 ? r.rows : [...prev, ...r.rows]));
     setPg(p); setMore(r.rows.length === PAGE_SIZE);
   };
-  useEffect(() => { const h = setTimeout(() => runSearch(0), 350); return () => clearTimeout(h); }, [q, d, skill, looking, now, reloc]);
+  useEffect(() => { const h = setTimeout(() => runSearch(0), 350); return () => clearTimeout(h); }, [q, d, skill, looking, now]);
   return (
     <Screen scroll={false}>
       <Header title="Engineers Directory" />
@@ -175,9 +175,8 @@ export function People({ navigation }) {
       <SearchBar value={q} onChangeText={setQ} placeholder="Search name, skill, company, city..." />
       <HScroll>{['All', ...DEPTS].map((x) => <Chip key={x} label={x} on={d === x} onPress={() => setD(x)} />)}</HScroll>
       <HScroll>
-        <Chip label="بادوّر" on={looking} onPress={() => setLooking(!looking)} />
-        <Chip label="متاح فوراً" on={now} onPress={() => setNow(!now)} />
-        <Chip label="بيقبل النقل" on={reloc} onPress={() => setReloc(!reloc)} />
+        <Chip label="Looking now" on={looking} onPress={() => setLooking(!looking)} />
+        <Chip label="Available now" on={now} onPress={() => setNow(!now)} />
       </HScroll>
       <SearchBar value={skill} onChangeText={setSkill} placeholder="Filter by skill (AutoCAD, PLC, Revit...)" />
       <FlatList2 data={rows} onMore={() => more && !busy && runSearch(pg + 1)} render={(u) => (
@@ -254,7 +253,7 @@ function ContactRequestModal({ visible, onClose, engineer }) {
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }} onPress={onClose}>
         <Pressable style={{ backgroundColor: t.card, padding: 16, borderTopLeftRadius: 16, borderTopRightRadius: 16 }} onPress={() => {}}>
-          <Txt b s={17}>طلب تواصل مع {engineer.name}</Txt>
+          <Txt b s={17}>Contact request with {engineer.name}</Txt>
           <Txt m s={13} style={{ marginTop: 4, marginBottom: 10 }}>A contact credit is reserved until {engineer.name} answers. A declined or expired request returns it.{myCompany ? ` Your credits: ${myCompany.credits}.` : ''}</Txt>
           {mineOpen.length > 0 && <>
             <Txt m s={13} style={{ marginBottom: 6 }}>About which job? (optional)</Txt>
@@ -306,7 +305,7 @@ export function EngineerProfile({ route, navigation }) {
         </Card>
       ) : pending ? <Btn outline disabled title="Request sent · waiting for the answer" icon="time-outline" />
         : me.verified !== 'Verified' ? <Banner icon="lock-closed-outline" title="Your company must be verified" body="Verified companies can ask engineers to share their contact details." />
-        : <Btn title="طلب تواصل" icon="mail-outline" onPress={() => setAsk(true)} />)}
+        : <Btn title="Request contact" icon="mail-outline" onPress={() => setAsk(true)} />)}
       <ProfileBody u={u} mine={me.id === u.id} navigation={navigation} cvOpen={cvOpen} />
       {me.id !== u.id && <Btn title="Report profile" outline onPress={() => askReport(async (reason) => {
         const r = await submitReport({ userId: u.id, reason });
@@ -403,7 +402,7 @@ export function JobDetail({ route, navigation }) {
             <Banner icon="lock-closed-outline" title={block} body={APPLY_WHY}
               action={me.verified === 'Pending Review' ? undefined : 'Verify now'} onAction={() => navigation.navigate('Verify')} />
           </> : <Btn title="Apply Now" onPress={go} />)}
-        <Btn title="Share job" outline icon="share-social-outline" onPress={() => Share.share({ message: `${j.title} · ${j.company || ''} · ${j.city || ''}\nشوف الوظيفة دي على NEXORA${PUBLIC_SITE_URL ? '\n' + PUBLIC_SITE_URL + '/jobs/job.html?id=' + j.id : ''}` })} />
+        <Btn title="Share job" outline icon="share-social-outline" onPress={() => Share.share({ message: `${j.title} · ${j.company || ''} · ${j.city || ''}\nSee this job on NEXORA${PUBLIC_SITE_URL ? '\n' + PUBLIC_SITE_URL + '/jobs/job.html?id=' + j.id : ''}` })} />
         {me.role !== 'admin' && <Btn title={isSaved ? 'Saved' : 'Save Job'} icon={isSaved ? 'bookmark' : 'bookmark-outline'} outline onPress={() => toggleSave(j.id)} />}
         {me.role === 'engineer' && <Btn title="Report job" outline onPress={() => askReport(async (reason) => {
           const r = await submitReport({ jobId: j.id, reason });
@@ -534,6 +533,10 @@ function ProfileBodyNoTabs({ tab, u, navigation }) {
     <Txt b s={16}>Professional Summary</Txt><Txt m style={{ marginTop: 4 }}>{u.summary || '—'}</Txt>
     <Txt b s={16} style={{ marginTop: 14 }}>Department</Txt><Txt m>{u.dept}{u.specialization ? ' · ' + u.specialization : ''}</Txt>
       {!!u.university && <Txt m s={13}>{u.university}{u.gradYear ? ' · Class of ' + u.gradYear : ''}</Txt>}
+    <Txt b s={16} style={{ marginTop: 14 }}>Availability</Txt>
+    <Txt m>{[u.looking ? 'Looking now' : 'Not looking right now',
+      u.availableIn ? 'Can start: ' + availableLabel(u.availableIn) : null,
+      'Open to relocation · ' + (u.relocate ? 'Yes' : 'No')].filter(Boolean).join(' · ')}</Txt>
     <ExperienceList userId={u.id} />
     <Btn title="Edit experience & education" outline onPress={() => navigation.navigate('MyExperience')} />
   </>);

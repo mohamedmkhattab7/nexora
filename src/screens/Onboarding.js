@@ -5,12 +5,12 @@ import { Txt, Btn, Logo } from '../ui';
 import { useTheme } from '../theme';
 
 const SLIDES = [
-  { icon: 'briefcase-outline', title: 'Find engineering jobs that fit you',
-    body: 'Jobs are matched to your skills and department. Save a search and get notified when a matching job is approved.' },
-  { icon: 'person-circle-outline', title: 'Build your professional profile',
-    body: 'Add your experience, education, skills, portfolio and CV. Choose what companies can see: your CV, your contact details, or nothing.' },
-  { icon: 'business-outline', title: 'Hire engineers faster',
-    body: 'Companies are verified before they post. Review applicants with their CV from the time they applied, and reach out by phone, email or WhatsApp.' },
+  { icon: 'briefcase-outline', title: 'Your next job is looking for you.',
+    body: "Share what you're good at, and we bring the jobs that match. Save a search, and we'll tell you when one arrives." },
+  { icon: 'briefcase', check: true, title: 'Skip the noise. Meet real engineers.',
+    body: 'Search verified engineers, read their CVs as they were when they applied, and reach out by phone, email or WhatsApp.' },
+  { icon: 'business-outline', title: 'Where engineers and employers meet.',
+    body: 'You decide what to share. They decide who to meet. No middlemen, no lost CVs, just a direct line.' },
 ];
 
 // Shown once on first launch. The flag is saved on the device by App.js.
@@ -35,6 +35,8 @@ export function Onboarding({ onDone }) {
             <View style={{ alignItems: 'center', marginBottom: 24 }}>
               <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: t.y }}>
                 <Ionicons name={s.icon} size={56} color={t.y} />
+                {s.check && <View style={{ position: 'absolute', right: 12, bottom: 12, backgroundColor: t.card, borderRadius: 13 }}>
+                  <Ionicons name="checkmark-circle" size={26} color={t.y} /></View>}
               </View>
             </View>
             <Txt b s={22} style={{ textAlign: 'center' }}>{s.title}</Txt>

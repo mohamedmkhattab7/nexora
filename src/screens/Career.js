@@ -78,7 +78,7 @@ export function MyPortfolio() {
   return (
     <Screen>
       <SectionTitle>Add a project</SectionTitle>
-      <Txt m s={13} style={{ marginBottom: 8 }}>كل مشروع جديد بيبدأ "خاص". المهندسين التانيين بيشوفوه دايماً، والشركات بتشوفه بس لو فعّلت السويتش بتاعه.</Txt>
+      <Txt m s={13} style={{ marginBottom: 8 }}>Every new project starts private. Other engineers always see it; companies see it only when you turn its switch on.</Txt>
       <Field placeholder="Project title" value={title} onChangeText={setTitle} />
       <Field placeholder="Link (Google Drive, website...)" autoCapitalize="none" keyboardType="url" value={url} onChangeText={setUrl} />
       <Btn title="Add link" onPress={addLink} />

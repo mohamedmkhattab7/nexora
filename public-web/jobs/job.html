@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>وظيفة على NEXORA</title>
-<meta name="description" content="NEXORA: مجتمع المهندسين والتوظيف الهندسي في مصر. شوف الوظيفة وحمّل التطبيق للتقديم.">
+<title>Job on NEXORA</title>
+<meta name="description" content="NEXORA: the engineering community and engineering jobs in Egypt. See the job and get the app to apply.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NEXORA">
-<meta property="og:title" content="وظيفة هندسية على NEXORA">
-<meta property="og:description" content="مجتمع المهندسين والتوظيف الهندسي في مصر. حمّل التطبيق وقدّم بضغطة واحدة.">
+<meta property="og:title" content="Engineering job on NEXORA">
+<meta property="og:description" content="The engineering community and engineering jobs in Egypt. Get the app and apply in one tap.">
 <meta property="og:image" content="__SITE_URL__/jobs/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0C101B">
@@ -26,10 +26,11 @@ a.p{background:var(--y);color:#1a1300}a.o{border:1px solid var(--bd);color:var(-
 .closed{color:#ef4444;font-weight:700}.hide{display:none}
 </style></head><body><div class="wrap">
 <div class="brand"><i></i>NEXORA</div>
-<div id="box" class="card"><div class="mut">جاري تحميل الوظيفة...</div></div>
-<a id="open" class="btn o hide" href="#">افتح في التطبيق</a>
-<a id="dl" class="btn p" href="__APK_URL__">حمّل تطبيق NEXORA</a>
-<p class="mut" style="text-align:center;font-size:13px">التقديم بيتم من جوه التطبيق بعد إنشاء حساب مجاني.</p>
+<div id="box" class="card"><div class="mut">Loading the job...</div></div>
+<a id="open" class="btn p" href="#">Open NEXORA app</a>
+<p id="hint" class="mut hide" style="text-align:center;font-size:13px">NEXORA is not installed on this phone. Get it from the store, then open this link again.</p>
+<p class="mut" style="text-align:center;font-size:13px">Get the NEXORA app from the store</p>
+<p class="mut" style="text-align:center;font-size:13px">Applying happens inside the app, after a free account.</p>
 </div>
 <script>
 (function(){
@@ -38,21 +39,24 @@ a.p{background:var(--y);color:#1a1300}a.o{border:1px solid var(--bd);color:var(-
   var box=document.getElementById("box");
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
   function msg(t){box.textContent="";box.appendChild(el("div","mut",t))}
-  if(!/^[0-9a-f-]{36}$/i.test(id)){msg("اللينك ده مش مظبوط.");return}
-  var open=document.getElementById("open");open.href="nexora://job/"+id;open.classList.remove("hide");
+  if(!/^[0-9a-f-]{36}$/i.test(id)){msg("This link is not valid.");return}
+  var open=document.getElementById("open"),hint=document.getElementById("hint");
+  open.href="nexora://job/"+id;
+  // if the phone has no NEXORA app, the page is still here after a moment: say so
+  open.addEventListener("click",function(){setTimeout(function(){if(!document.hidden)hint.classList.remove("hide")},1200)});
   fetch(URL_+"/rest/v1/rpc/get_public_job",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_id:id})})
   .then(function(r){return r.json()}).then(function(j){
-    if(!j||!j.ok){msg("الوظيفة دي مش متاحة أو اتشالت.");return}
+    if(!j||!j.ok){msg("This job is not available any more.");return}
     document.title=j.title+" - NEXORA";
     box.textContent="";
     box.appendChild(el("h1",null,j.title));
     box.appendChild(el("div","mut",[j.company,j.city].filter(Boolean).join(" · ")));
     var chips=el("div","chips");
-    [j.dept,j.type,(j.exp?j.exp+"+ سنين خبرة":"")].filter(Boolean).forEach(function(x){chips.appendChild(el("span","chip",x))});
+    [j.dept,j.type,(j.exp?j.exp+"+ years":"")].filter(Boolean).forEach(function(x){chips.appendChild(el("span","chip",x))});
     box.appendChild(chips);
-    if(!j.open)box.appendChild(el("div","closed","التقديم على الوظيفة دي مقفول."));
+    if(!j.open)box.appendChild(el("div","closed","Applications for this job are closed."));
     box.appendChild(el("p",null,j.description||""));
-    if(j.skills&&j.skills.length){var s=el("div","chips");j.skills.forEach(function(x){s.appendChild(el("span","chip",x))});box.appendChild(el("div","mut","المهارات المطلوبة"));box.appendChild(s)}
-  }).catch(function(){msg("حصلت مشكلة في التحميل. جرّب تاني.")});
+    if(j.skills&&j.skills.length){var s=el("div","chips");j.skills.forEach(function(x){s.appendChild(el("span","chip",x))});box.appendChild(el("div","mut","Required skills"));box.appendChild(s)}
+  }).catch(function(){msg("Something went wrong while loading. Try again.")});
 })();
 </script></body></html>

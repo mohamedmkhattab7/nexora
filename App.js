@@ -54,9 +54,9 @@ function Booting() {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg, padding: 24 }}>
       <ActivityIndicator color={t.y} size="large" />
-      <Txt m style={{ marginTop: 12, textAlign: 'center' }}>بنجهز حسابك…</Txt>
+      <Txt m style={{ marginTop: 12, textAlign: 'center' }}>Preparing your account…</Txt>
       {slow && <>
-        <Txt m s={13} style={{ marginTop: 10, textAlign: 'center' }}>التحميل أبطأ من المعتاد. اتأكد من الإنترنت وجرّب تاني.</Txt>
+        <Txt m s={13} style={{ marginTop: 10, textAlign: 'center' }}>Loading is slower than usual. Check your connection and try again.</Txt>
         <Btn small outline title={busy ? 'Please wait...' : 'Try again'} onPress={busy ? undefined : again} style={{ marginTop: 12 }} />
       </>}
     </View>
@@ -95,6 +95,7 @@ function Root() {
             <Stack.Screen name="ResetPassword" component={ResetPassword} options={{ title: 'Reset password' }} />
             <Stack.Screen name="Role" component={Role} options={{ title: '' }} />
             <Stack.Screen name="Register" component={Register} options={{ title: 'Create account' }} />
+            <Stack.Screen name="Privacy" component={Privacy} options={{ title: 'Privacy policy' }} />
           </>
         ) : (
           <>

@@ -56,3 +56,4 @@ create policy / create trigger now has a drop before it, and 0005 adds jobs.publ
 - 0012: company members, paid 7-day featured, monthly contact counter, weekly digest.
 - 0013: the fixes file (see README "v14").
 - 0014: creates the owner account (bcrypt hash only). If the email already exists it is just promoted to admin and its password is left alone.
+- 0015: a verified company publishes a job immediately (trigger on jobs insert). Unverified accounts still cannot post.

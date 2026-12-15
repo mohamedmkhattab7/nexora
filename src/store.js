@@ -20,7 +20,7 @@ export const DEFAULT_SETTINGS = { featured_enabled: false, featured_price: 300, 
 export const VERIFY_KINDS = [['syndicate', 'Syndicate card'], ['graduation', 'Graduation certificate'], ['university_id', 'University ID']];
 export const verifyKindLabel = (k) => (VERIFY_KINDS.find((x) => x[0] === k) || [k, k || 'Document'])[1];
 // when the engineer can start (text only; the filter values are what the database stores in available_in)
-export const AVAILABLE = [['now', 'متاح فوراً'], ['1_month', 'خلال شهر'], ['2_months_plus', 'بعد شهرين أو أكتر']];
+export const AVAILABLE = [['now', 'Available now'], ['1_month', 'Within a month'], ['2_months_plus', 'After 2+ months']];
 export const availableLabel = (k) => (AVAILABLE.find((x) => x[0] === k) || [k, ''])[1];
 
 // Session tokens live in the phone's secure storage. SecureStore caps each item at 2KB,

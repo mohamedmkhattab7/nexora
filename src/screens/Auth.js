@@ -83,19 +83,20 @@ export function Role({ navigation }) {
   );
 }
 
-export function Register({ route }) {
+export function Register({ route, navigation }) {
   const [agreed, setAgreed] = useState(false);
   const { role } = route.params;
+  const { t } = useTheme();
   const { signUp, verifySignup, resendSignup } = useApp();
   const [step, setStep] = useState('form');   // 'form' -> 'code' when the email code is needed
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [f, setF] = useState({ name: '', email: '', password: '', phone: '', city: '', title: '', exp: '', company: '', linkedin: '', dept: 'Electrical', currentCompany: '' });
+  const [f, setF] = useState({ name: '', email: '', password: '', phone: '', city: '', title: '', exp: '', company: '', linkedin: '', dept: 'Electrical', specialization: '', currentCompany: '' });
   const set = (k) => (v) => setF((p) => ({ ...p, [k]: v }));
   const go = async () => {
     if (!f.name || !f.email || f.password.length < 6) return Alert.alert('Missing info', 'Name, email and a password of 6+ characters are required.');
     if (role === 'hr' && (!f.company || !f.linkedin)) return Alert.alert('Missing info', 'Company name and LinkedIn profile are required for HR accounts.');
-    const meta = { role, name: f.name, phone: f.phone, dept: f.dept, title: f.title, city: f.city, exp: f.exp ? +f.exp : 0, company: f.company, linkedin: f.linkedin, current_company: f.currentCompany };
+    const meta = { role, name: f.name, phone: f.phone, dept: f.dept, specialization: f.specialization, title: f.title, city: f.city, exp: f.exp ? +f.exp : 0, company: f.company, linkedin: f.linkedin, current_company: f.currentCompany };
     const r = await signUp(f.email, f.password, meta);
     if (!r.ok) return Alert.alert('Sign up failed', r.msg);
     if (r.session) return;          // the account is signed in already: the app opens by itself
@@ -134,6 +135,7 @@ export function Register({ route }) {
       {role === 'engineer' && <>
         <Txt m style={{ marginBottom: 6 }}>Engineering department</Txt>
         <Chips>{DEPTS.map((d) => <Chip key={d} label={d} on={f.dept === d} onPress={() => set('dept')(d)} />)}</Chips>
+        <Field label="Specialization" helper="Type it yourself if your specialization is not in the list above." placeholder="Specialization" value={f.specialization} onChangeText={set('specialization')} />
         <Field label="Current job position" helper="Your title today, for example Site Engineer." placeholder="Current job position" value={f.title} onChangeText={set('title')} />
         <Field label="Current company" helper="Optional." placeholder="Current company" value={f.currentCompany} onChangeText={set('currentCompany')} />
         <Field label="City / Governorate" helper="Where you work or want to work." placeholder="City / Governorate" value={f.city} onChangeText={set('city')} />
@@ -146,7 +148,12 @@ export function Register({ route }) {
         <Txt m s={13}>HR accounts are reviewed by the owner before posting jobs.</Txt>
       </>}
       {role === 'other' && <Field label="Job title / purpose of use" helper="A few words, for example Student or Recruiter." placeholder="Job title / purpose of use" value={f.title} onChangeText={set('title')} />}
-      <Chip label={agreed ? '✓ I agree to the Terms & Privacy Policy' : 'Tap to agree to the Terms & Privacy Policy'} on={agreed} onPress={() => setAgreed(!agreed)} />
+      <Row style={{ alignItems: 'flex-start', marginTop: 10 }}>
+        <TouchableOpacity onPress={() => setAgreed(!agreed)} style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: t.y, alignItems: 'center', justifyContent: 'center', marginRight: 8, marginTop: 2 }}>
+          {agreed ? <Ionicons name="checkmark" size={16} color={t.y} /> : null}
+        </TouchableOpacity>
+        <Txt m s={13} style={{ flex: 1 }}>I agree to the <Txt s={13} onPress={() => navigation.navigate('Privacy')} style={{ color: t.chipx, textDecorationLine: 'underline' }}>Terms & Conditions</Txt> and the <Txt s={13} onPress={() => navigation.navigate('Privacy')} style={{ color: t.chipx, textDecorationLine: 'underline' }}>Privacy Policy</Txt>.</Txt>
+      </Row>
       <Btn title="Create account" onPress={agreed ? go : () => Alert.alert('One step left', 'Please agree to the Terms & Privacy Policy first.')} />
     </Screen>
   );

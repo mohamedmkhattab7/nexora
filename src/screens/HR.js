@@ -1,33 +1,41 @@
 import React, { useState } from 'react';
 import { View, Alert, Linking, Modal, Pressable } from 'react-native';
 import { useTheme } from '../theme';
-import * as FileSystem from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { Screen, Txt, Btn, Card, Chip, Chips, Field, Row, Avatar, EmptyState, LoadError, timeAgo, Tabs, Banner, fmtDate, isExpired } from '../ui';
 import { useApp, DEPTS, TYPES, STATUSES } from '../store';
 import { suggestionsFor } from '../skills';
 import { ArchiveList } from './Company';
 
 const ago = timeAgo;
+// the plan names in the database are Arabic: the app shows them in English by code
+const planTitle = (p) => (/^office/i.test(p?.code || '') ? 'Office plan' : 'Job pack');
+const planLine = (p) => {
+  const l = p?.limits || {};
+  return [l.jobs != null ? l.jobs + ' jobs per month' : 'Unlimited jobs',
+    l.contacts != null ? l.contacts + ' contact requests per month' : null,
+    l.daily_requests != null ? l.daily_requests + ' contact requests per day' : null,
+    l.users != null ? l.users + ' team members' : null].filter(Boolean).join(' · ');
+};
 
 export function MyJobs({ navigation }) {
-  const { jobs, me, activeCount, toggleJob, raiseLimit, subscriptions, settings, apps, viewedApps, myCompany } = useApp();
+  const { jobs, me, activeCount, toggleJob, raiseLimit, apps, viewedApps, myCompany } = useApp();
   const [tab, setTab] = useState('Jobs');
   // a job past its 30 days moves to the Archive tab
   const mine = jobs.filter((j) => j.hrId === me.id && !isExpired(j));
-  const sub = subscriptions.find((s) => s.hrId === me.id && s.status === 'active');
   return (
     <Screen>
       <LoadError />
       <Tabs items={['Jobs', 'Archive']} value={tab} onChange={setTab} />
       {tab === 'Archive' ? <ArchiveList /> : <>
         <Card>
-          <Txt b>Credits</Txt>
           {myCompany
-            ? <Txt m s={13}>{myCompany.credits} credits · free job this month: {myCompany.free_job_used_this_month ? 'used' : 'available'}</Txt>
+            ? <>
+              <Txt b>{myCompany.plan ? 'Your plan: ' + planTitle(myCompany.plan) : 'No office plan'}</Txt>
+              <Txt m s={13}>{myCompany.plan ? planLine(myCompany.plan) : 'Job packs are used one credit per job, and the first job each month is free.'}</Txt>
+              <Txt m s={13} style={{ marginTop: 4 }}>Used {myCompany.free_job_used_this_month ? 1 : 0} of {(myCompany.plan?.limits?.jobs ?? 'unlimited')} jobs this month · {myCompany.requests_today ?? 0} of {(myCompany.plan?.limits?.daily_requests ?? '—')} contact requests today</Txt>
+              {!!myCompany.plan?.ends_on && <Txt m s={13}>Renews until {fmtDate(myCompany.plan.ends_on)}</Txt>}
+            </>
             : <Txt m s={13}>Your company is set up when your account is verified.</Txt>}
-          {(settings.enforce_packages || !!sub) && <Txt m s={13} style={{ marginTop: 4 }}>{sub ? `${sub.name} · ${sub.jobs} jobs & ${sub.cvs} CV views / month · until ${fmtDate(sub.ends)}`
-            : 'No active package. Contact the owner to subscribe.'}</Txt>}
           <Btn small outline title="Plans" onPress={() => navigation.navigate('Plans')} style={{ marginTop: 8, alignSelf: 'flex-start' }} />
         </Card>
         <Btn title="Post a Job" onPress={() => navigation.navigate('PostJob')} style={{ marginBottom: 12 }} />
@@ -58,7 +66,7 @@ const JobForm = ({ f, set, settings }) => (
     <Field label="Job description" helper="What the engineer will do, in a few lines." placeholder="Job description" multiline value={f.desc} onChangeText={set('desc')} />
     <Field label="Requirements & skills" helper="Degree, years, tools and certificates you need." placeholder="Requirements & skills" multiline value={f.reqs} onChangeText={set('reqs')} />
     <Txt m style={{ marginBottom: 6 }}>Department</Txt>
-    <Chips>{DEPTS.map((d) => <Chip key={d} label={d} on={f.dept === d} onPress={() => set('dept')(d)} />)}</Chips>
+    <Chips>{[...DEPTS, 'Other'].map((d) => <Chip key={d} label={d} on={f.dept === d} onPress={() => set('dept')(d)} />)}</Chips>
     <Field label="Specialization" helper="For example Power Systems or HVAC." placeholder="Specialization" value={f.specialization} onChangeText={set('specialization')} />
     <Txt m style={{ marginBottom: 6 }}>Required skills (used to match engineers)</Txt>
     <Chips>{suggestionsFor(f.dept).map((s) => {
@@ -81,7 +89,7 @@ const JobForm = ({ f, set, settings }) => (
 );
 
 export function PostJob({ navigation, route }) {
-  const { postJob, settings, jobOf, myCompany, searchPeople } = useApp();
+  const { postJob, settings, jobOf, myCompany, searchPeople, me } = useApp();
   const [f, setF] = useState(() => {
     const src = route?.params?.copyFrom ? jobOf(route.params.copyFrom) : null;
     if (!src) return { title: '', desc: '', reqs: '', city: '', exp: '', limit: '', dept: 'Electrical', type: 'Full-Time', specialization: '', featured: false, skills: [] };
@@ -95,10 +103,11 @@ export function PostJob({ navigation, route }) {
     [{ text: 'Not now', style: 'cancel' }, { text: 'See plans', onPress: () => navigation.navigate('Plans') }]);
   const submit = async () => {
     if (!f.title || !f.desc) return Alert.alert('Missing info', 'Title and description are required.');
+    if (me.verified !== 'Verified') return Alert.alert('Not verified', 'Verify your account first to publish a job.');
     if (noCredit) return offerPlans();
     const r = await postJob({ ...f, exp: +f.exp || 0, limit: f.limit ? +f.limit : null });
     if (!r.ok && /credit/i.test(r.msg || '')) return offerPlans(r.msg);
-    Alert.alert(r.ok ? 'Submitted for review' : 'Cannot post', r.ok && r.free ? r.msg + ' This was your free job of the month.' : r.msg);
+    Alert.alert(r.ok ? 'Job published' : 'Cannot post', r.ok && r.free ? r.msg + ' This was your free job of the month.' : r.msg);
     if (!r.ok) return;
     // engineers who fit the job (verified, matching skill or department): offer them before the job is even published
     const m = await searchPeople({ skill: (f.skills || [])[0], dept: f.dept }, 0);
@@ -107,10 +116,10 @@ export function PostJob({ navigation, route }) {
   };
   return (
     <Screen>
-      {myCompany && (noCredit
-        ? <Banner tone="err" icon="alert-circle-outline" title="No job credits" body="The free job of this month is used. Choose a job pack to post another job." action="See plans" onAction={() => navigation.navigate('Plans')} />
-        : <Banner icon="pricetag-outline" title={myCompany.free_job_used_this_month ? `This job uses 1 of your ${myCompany.credits} credits` : 'This job is free'}
-            body={myCompany.free_job_used_this_month ? 'The first job of each month is free. After that each job uses one credit.' : 'The first job of each month is free for every company.'} />)}
+      {me.verified === 'Verified'
+        ? <Banner icon="shield-checkmark-outline" title="Your account is Verified" body="Verified companies publish a job straight away, with no admin review." />
+        : <Banner tone="err" icon="alert-circle-outline" title="Your account is not Verified" body="Verify your account first to publish a job." />}
+      {myCompany && noCredit && <Banner tone="err" icon="alert-circle-outline" title="No job credits" body="The free job of this month is used. Choose a job pack to post another job." action="See plans" onAction={() => navigation.navigate('Plans')} />}
       <JobForm f={f} set={set} settings={settings} />
       <Btn title="Publish job" onPress={submit} />
     </Screen>
@@ -140,31 +149,16 @@ export function EditJob({ route, navigation }) {
   );
 }
 
-const waMsg = (name, title) => `أهلاً ${name}، شفت طلبك لوظيفة "${title}" على NEXORA، وحابين نتكلم.`;
+const waMsg = (name, title) => `Hello ${name}, I saw your application for "${title}" on NEXORA and we would like to talk.`;
 
 export function Applicants({ route, navigation }) {
   const [picking, setPicking] = useState(null);
   const { t } = useTheme();
-  const { jobOf, apps, userOf, setStatus, toggleJob, activeCount, fileUrl, cvAccess, downloadAllCvs, markCvViewed } = useApp();
+  const { jobOf, apps, userOf, setStatus, toggleJob, activeCount, fileUrl, cvAccess, markCvViewed } = useApp();
   const j = jobOf(route.params.id);
   React.useLayoutEffect(() => navigation.setOptions({ title: j ? j.title : 'Applicants' }), [j]);
   if (!j) return <Screen><EmptyState icon="alert-circle-outline" title="Job not found" /></Screen>;
   const list = apps.filter((a) => a.jobId === j.id);
-  const zip = async () => {
-    const r = await downloadAllCvs(j.id);
-    if (!r.ok) return Alert.alert('ZIP', r.msg);
-    const uri = FileSystem.cacheDirectory + r.name.replace(/[^\w.\-]/g, '_');
-    await FileSystem.writeAsStringAsync(uri, r.base64, { encoding: FileSystem.EncodingType.Base64 });
-    await Sharing.shareAsync(uri, { mimeType: 'application/zip', UTI: 'public.zip-archive' });
-  };
-  const exportCsv = async () => {
-    const rows = [['Name', 'Department', 'Years', 'Status', 'Applied', 'City', 'Phone'],
-      ...list.map((a) => { const u = userOf(a.userId) || {}; return [u.name, u.dept, u.exp, a.status, a.date, u.city, !!u.phone ? u.phone : '']; })];
-    const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-    const uri = FileSystem.cacheDirectory + `applicants-${j.id.slice(0, 8)}.csv`;
-    await FileSystem.writeAsStringAsync(uri, '\ufeff' + csv);
-    await Sharing.shareAsync(uri, { mimeType: 'text/csv' });
-  };
   const confirmStatus = (a, s) => Alert.alert('Change status?',
     `${userOf(a.userId)?.name || 'Applicant'} → ${s}. The applicant will be notified.`,
     [{ text: 'Cancel', style: 'cancel' }, { text: 'Confirm', onPress: async () => {
@@ -182,9 +176,7 @@ export function Applicants({ route, navigation }) {
     <Screen>
       <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><Txt m>{activeCount(j.id)}{j.limit ? ' / ' + j.limit : ''} applicants · {j.open ? 'Open' : 'Closed'}</Txt>
         <Chip label={j.open ? 'Close job' : 'Reopen'} onPress={() => toggleJob(j.id)} />
-          <Chip label="Edit job" onPress={() => navigation.navigate('EditJob', { id: j.id })} />
-          <Chip label="Export CSV" onPress={exportCsv} /></Row>
-      <Btn title="Download all CVs (ZIP)" outline onPress={zip} />
+          <Chip label="Edit job" onPress={() => navigation.navigate('EditJob', { id: j.id })} /></Row>
       {list.length === 0 && <EmptyState icon="people-outline" title="No applicants yet" body="Share the job or check back later." />}
       {list.map((a) => {
         const u = userOf(a.userId);

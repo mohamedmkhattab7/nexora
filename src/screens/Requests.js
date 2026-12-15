@@ -99,7 +99,7 @@ export function CompanyRequests({ navigation }) {
       <Section title="Waiting for an answer" rows={group(['pending'])} empty="No requests are waiting." />
       <Section title="Accepted" rows={group(['accepted'])} empty="No accepted requests yet." />
       <Section title="Declined or expired" rows={group(['declined', 'expired', 'withdrawn'])} empty="Nothing here." />
-      <Txt m s={12} style={{ marginTop: 12 }}>To contact an engineer, open the Engineers directory, choose a profile and tap "طلب تواصل". A declined or expired request returns the credit.</Txt>
+      <Txt m s={12} style={{ marginTop: 12 }}>To contact an engineer, open the Engineers directory, choose a profile and tap "Request contact". A declined or expired request returns the credit.</Txt>
     </Screen>
   );
 }

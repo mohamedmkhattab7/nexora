@@ -138,11 +138,11 @@ export function EditProfile({ navigation }) {
         <Card>
           <Txt b>Job search</Txt>
           <Txt m s={13} style={{ marginBottom: 6 }}>Companies filter the directory by these. Only verified engineers appear in it.</Txt>
-          <Row style={{ justifyContent: 'space-between', paddingVertical: 6 }}><Txt style={{ flex: 1 }}>بادوّر على شغل دلوقتي</Txt>
+          <Row style={{ justifyContent: 'space-between', paddingVertical: 6 }}><Txt style={{ flex: 1 }}>Looking for a job now</Txt>
             <Switch value={!!f.looking} onValueChange={set('looking')} trackColor={{ true: t.y }} /></Row>
-          <Txt s={13} style={{ marginTop: 6, marginBottom: 6 }}>تقدر تبدأ إمتى؟</Txt>
+          <Txt s={13} style={{ marginTop: 6, marginBottom: 6 }}>When can you start?</Txt>
           <Chips>{AVAILABLE.map(([k, label]) => <Chip key={k} label={label} on={f.availableIn === k} onPress={() => set('availableIn')(f.availableIn === k ? null : k)} />)}</Chips>
-          <Row style={{ justifyContent: 'space-between', paddingVertical: 6 }}><Txt style={{ flex: 1 }}>مستعد للنقل لمحافظة تانية</Txt>
+          <Row style={{ justifyContent: 'space-between', paddingVertical: 6 }}><Txt style={{ flex: 1 }}>Open to relocating to another governorate</Txt>
             <Switch value={!!f.relocate} onValueChange={set('relocate')} trackColor={{ true: t.y }} /></Row>
         </Card>
         <Field label="Current job position" helper="Your title today, for example Site Engineer." placeholder="Current job position" value={f.title} onChangeText={set('title')} />
@@ -187,9 +187,9 @@ export function EditProfile({ navigation }) {
 export function Privacy() {
   const sections = [
     ['What we collect', 'Account data (name, email, phone), your professional profile, CV, portfolio files, experience and education, and verification documents.'],
-    ['Who sees what', 'مهندس تاني بيشوف بروفايلك ومهاراتك وخبرتك. شركة موثقة بس هي اللي بتشوف بروفايلك في الدليل، والسيرة بتاعتك بتتفتح في حالتين بس: لو قدمت على وظيفتها، أو لو وافقت على طلب تواصل منها. رقمك وإيميلك مش بيظهروا غير لما توافق على الطلب. مستند التوثيق بيشوفه فريق NEXORA بس وبيتمسح بعد المراجعة.'],
+    ['Who sees what', 'Another engineer sees your profile, skills and experience. Only a verified company sees your profile in the directory, and your CV opens in two cases only: you applied to its job, or you accepted a contact request from it. Your phone and email appear only after you accept the request. Verification documents are seen by the NEXORA team only and are deleted after review.'],
     ['Storage', 'CVs, portfolio files and verification documents are private: they open through short-lived links, and only people the rules allow can open them. Profile photos are public links that are hard to guess; they are not listed anywhere.'],
-    ['Your choices', 'تقدر تتحكم في ظهور البورتفوليو (ظاهر للمهندسين دايماً، وبتختار إذا الشركات تشوفه)، وفي إشعارات الموبايل، وفي إرسال مستند التوثيق، من Profile. السيرة ملهاش سويتش "عام" — بتتشارك بالقبول أو بالتقديم بس.'],
+    ['Your choices', 'You control whether your portfolio is visible (always visible to engineers, and you choose whether companies see it), your push notifications, and sending a verification document, from Profile. Your CV has no "public" switch: it is shared by accepting a request or by applying.'],
     ['Deleting your account', 'You can delete your account from Edit profile. Your profile, files, portfolio, experience and applications are removed.'],
     ['Terms of use', 'NEXORA connects engineers, companies and recruiters. Provide accurate information, do not post fake jobs or profiles, and respect other users. Accounts that break these rules can be suspended.'],
     ['Safety', 'Report anything suspicious from the job or profile screen. The team reviews every job before it is published.'],

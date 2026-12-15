@@ -9,7 +9,7 @@ import { useApp } from '../store';
 // what each key of plans.limits means (the numbers come from the database, only the wording is here)
 const LIMIT_LABEL = {
   contacts: 'Contact credits per month', featured: 'Featured jobs', users: 'Team members', daily_requests: 'Contact requests per day',
-  stats: 'Job statistics', export: 'Export applicants',
+  stats: 'Job statistics',
 };
 const limitText = (k, v) => `${LIMIT_LABEL[k] || k}: ${v === true ? 'included' : v === false ? 'not included' : v}`;
 
@@ -119,7 +119,7 @@ export function Plans() {
         </Row>
         <Txt b s={20} style={{ marginTop: 2 }}>{Number(p.price).toLocaleString('en-US')} {p.currency}{p.kind === 'office_monthly' ? ' / month' : p.kind === 'office_annual' ? ' / year' : ''}</Txt>
         {p.jobs != null && <Txt m s={13}>{p.jobs} job post{p.jobs === 1 ? '' : 's'}{p.validity_days ? ` · valid ${p.validity_days} days` : ''}</Txt>}
-        {Object.entries(p.limits || {}).map(([k, v]) => <Txt key={k} m s={13}>{limitText(k, v)}</Txt>)}
+        {Object.entries(p.limits || {}).filter(([k]) => k !== 'export').map(([k, v]) => <Txt key={k} m s={13}>{limitText(k, v)}</Txt>)}
       </Card>
     );
   };

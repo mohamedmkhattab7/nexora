@@ -68,7 +68,7 @@ export function AdminTools({ navigation }) {
             <Switch value={!!settings[k]} onValueChange={(v) => updateSetting(k, v)} trackColor={{ true: t.y }} />
           </Row>
         ))}
-        <Txt m s={13}>سعر الـfeatured بقى بالكريدت (تحت). الرقم القديم featured_price مش مستخدم في أي حساب.</Txt>
+        <Txt m s={13}>The featured price is now charged in credits (below). The old featured_price number is not used in any calculation.</Txt>
         <Field label="Credits per featured job" helper="Charged once when the featured request is approved (the 7 featured days start then), not when the job is posted. Free while the office plan still has featured jobs left this month." keyboardType="numeric" value={fcost} onChangeText={setFcost} />
         <Btn title="Save credits per featured job" outline onPress={() => updateSetting('featured_credit_cost', Math.max(0, parseInt(fcost, 10) || 0))} />
         <Field label="Seats without an office plan" helper="Team members a company without a plan may have." keyboardType="numeric" value={seats} onChangeText={setSeats} />
@@ -78,12 +78,12 @@ export function AdminTools({ navigation }) {
       <Head>Scheduled jobs (cron)</Head>
       <Card>
         {!cron && <Loading />}
-        {cron && cron.pg_cron === false && <Banner tone="err" icon="alert-circle-outline" title="pg_cron مش مفعّل"
-          body="Database > Extensions > pg_cron، وبعدها اضغط Fix now." />}
+        {cron && cron.pg_cron === false && <Banner tone="err" icon="alert-circle-outline" title="pg_cron is not enabled"
+          body="Database > Extensions > pg_cron, then tap Fix now." />}
         {cron && cron.pg_cron === true && (cron.missing || []).length === 0 &&
-          <Txt m s={13}>كل المهام المجدولة موجودة ({cron.expected}).</Txt>}
+          <Txt m s={13}>All scheduled jobs are present ({cron.expected}).</Txt>}
         {cron && cron.pg_cron === true && (cron.missing || []).length > 0 &&
-          <Banner tone="err" icon="alert-circle-outline" title={`${cron.missing.length} مهمة ناقصة`} body={cron.missing.join(', ')} />}
+          <Banner tone="err" icon="alert-circle-outline" title={`${cron.missing.length} scheduled jobs missing`} body={cron.missing.join(', ')} />}
         {(cron?.jobs || []).map((j) => <Txt key={j.name} m s={13}>{j.name} · {j.schedule} · {j.active ? 'active' : 'paused'}</Txt>)}
         <Btn small outline title="Fix now (re-schedule all)" onPress={async () => {
           const r = await fixCron();
@@ -97,10 +97,10 @@ export function AdminTools({ navigation }) {
         <Txt m s={13}>Prices, job packs, office limits and company credits are edited on their own screen. The app reads them from the plans table.</Txt>
         <Btn title="Open plans & credits" onPress={() => navigation.navigate('AdminPlans')} />
       </Card>
-      <Head>الباقات القديمة (اتشالت)</Head>
+      <Head>Old packages (removed)</Head>
       <Card>
-        <Txt m s={13}>الباقات الشهرية القديمة (subscriptions) مبقى ليها أي أثر على الشركة. كل البيع والاشتراك
-        بيتم من شاشة Plans & credits: job packs من wallet_transactions، واشتراك المكتب من company_subscriptions.</Txt>
+        <Txt m s={13}>The old monthly packages (subscriptions) no longer affect a company. All selling and
+        subscribing happens on Plans &amp; credits: job packs come from wallet_transactions and the office subscription from company_subscriptions.</Txt>
         <Btn small outline title="Open plans & credits" onPress={() => navigation.navigate('AdminPlans')} style={{ marginTop: 8, alignSelf: 'flex-start' }} />
       </Card>
 
