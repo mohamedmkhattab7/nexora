@@ -24,6 +24,8 @@ export const Txt = ({ children, b, m, s = 14, style, ...p }) => {
   const { t } = useTheme();
   return <Text {...p} style={[{ color: m ? t.mut : t.tx, fontSize: s, lineHeight: Math.round(s * 1.45), fontWeight: b ? '700' : '400' }, style]}>{children}</Text>;
 };
+export const SectionTitle = ({ children, style }) => <Txt b s={16} style={[{ marginTop: 18, marginBottom: 8 }, style]}>{children}</Txt>;
+export const Loading = () => <Txt m>Loading...</Txt>;
 export const Card = ({ children, style, onPress }) => {
   const { t } = useTheme();
   const C = onPress ? TouchableOpacity : View;
@@ -32,9 +34,9 @@ export const Card = ({ children, style, onPress }) => {
 export const Btn = ({ title, onPress, outline, danger, style, small, icon, disabled }) => {
   const { t } = useTheme();
   return (
-    <TouchableOpacity onPress={disabled ? undefined : onPress} disabled={disabled} activeOpacity={0.85} style={[{ opacity: disabled ? 0.5 : 1, backgroundColor: outline ? 'transparent' : danger ? t.err : t.y, borderColor: outline ? (t.dark ? t.y : t.bd) : 'transparent', borderWidth: 1, borderRadius: small ? 9 : 12, minHeight: small ? 44 : 46, paddingVertical: small ? 9 : 13, paddingHorizontal: small ? 16 : 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', marginTop: small ? 0 : 8 }, style]}>
-      {icon ? <Ionicons name={icon} size={16} color={outline ? t.tx : '#1a1300'} style={{ marginRight: 6 }} /> : null}
-      <Text style={{ color: outline ? t.tx : danger ? '#fff' : '#1a1300', fontWeight: '800', fontSize: small ? 13 : 15 }}>{title}</Text>
+    <TouchableOpacity onPress={disabled ? undefined : onPress} disabled={disabled} activeOpacity={0.85} style={[{ opacity: disabled ? 0.5 : 1, backgroundColor: outline ? 'transparent' : danger ? t.err : t.y, borderColor: outline ? (danger ? t.err : t.dark ? t.y : t.bd) : 'transparent', borderWidth: 1, borderRadius: small ? 9 : 12, minHeight: small ? 44 : 46, paddingVertical: small ? 9 : 13, paddingHorizontal: small ? 16 : 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', marginTop: small ? 0 : 8 }, style]}>
+      {icon ? <Ionicons name={icon} size={16} color={outline ? (danger ? t.err : t.tx) : t.ink} style={{ marginRight: 6 }} /> : null}
+      <Text style={{ color: outline ? (danger ? t.err : t.tx) : danger ? '#fff' : t.ink, fontWeight: '800', fontSize: small ? 13 : 15 }}>{title}</Text>
     </TouchableOpacity>
   );
 };
@@ -42,7 +44,7 @@ export const Chip = ({ label, on, onPress, color }) => {
   const { t } = useTheme();
   return (
     <TouchableOpacity onPress={onPress} disabled={!onPress} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }} style={{ backgroundColor: on ? t.y : t.chip, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, minHeight: 36, justifyContent: 'center', marginRight: 6, marginBottom: 8 }}>
-      <Text style={{ color: on ? '#1a1300' : color || t.chipx, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: on ? t.ink : color || t.chipx, fontSize: 13, fontWeight: '600' }}>{label}</Text>
     </TouchableOpacity>
   );
 };
@@ -73,7 +75,7 @@ export const Avatar = ({ name = '?', size = 42, uri }) => {
   const { t } = useTheme();
   if (uri) return <CachedImage source={{ uri }} cachePolicy="memory-disk" style={{ width: size, height: size, borderRadius: size / 2, marginRight: 10, backgroundColor: t.chip }} />;
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: t.y, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
-    <Text style={{ color: '#1a1300', fontWeight: '800', fontSize: size / 3 }}>{name.split(' ').map(w => w[0]).join('').slice(0, 2)}</Text></View>;
+    <Text style={{ color: t.ink, fontWeight: '800', fontSize: size / 3 }}>{name.split(' ').map(w => w[0]).join('').slice(0, 2)}</Text></View>;
 };
 export const Verified = ({ on, size = 15 }) => { const { t } = useTheme(); return on ? <Ionicons name="checkmark-circle" size={size} color={t.blue} /> : null; };
 export const Chips = ({ children }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{children}</View>;

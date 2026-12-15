@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, Linking, View } from 'react-native';
-import { Screen, Txt, Btn, Card, Row, Chip, EmptyState, Banner, fmtDate } from '../ui';
+import { Screen, Txt, Btn, Card, Row, Chip, EmptyState, Banner, fmtDate, SectionTitle } from '../ui';
 import { useApp } from '../store';
 
 const LABEL = { pending: 'Waiting for answer', accepted: 'Accepted', declined: 'Declined', expired: 'Expired', withdrawn: 'Withdrawn' };
@@ -22,7 +22,7 @@ export function ContactRequests() {
     [{ text: 'Cancel', style: 'cancel' }, { text: accept ? 'Accept' : 'Decline', style: accept ? 'default' : 'destructive', onPress: () => answer(r, accept) }]);
   return (
     <Screen>
-      <Txt b s={16} style={{ marginBottom: 8 }}>Waiting for your answer ({pending.length})</Txt>
+      <SectionTitle>Waiting for your answer ({pending.length})</SectionTitle>
       {pending.length === 0 && <EmptyState icon="mail-open-outline" title="No pending requests" body="Companies that want to contact you will appear here. Your details stay hidden until you accept." />}
       {pending.map((r) => (
         <Card key={r.id}>
@@ -35,7 +35,7 @@ export function ContactRequests() {
           </Row>
         </Card>
       ))}
-      <Txt b s={16} style={{ marginTop: 18, marginBottom: 8 }}>History</Txt>
+      <SectionTitle>History</SectionTitle>
       {past.length === 0 && <Txt m>Nothing yet.</Txt>}
       {past.map((r) => (
         <Card key={r.id}>
@@ -60,7 +60,7 @@ export function CompanyRequests({ navigation }) {
   const group = (s) => contactReqs.filter((r) => s.includes(r.status));
   const open = (r) => navigation.navigate('EngineerProfile', { id: r.engineer_id });
   const Section = ({ title, rows, empty }) => (<>
-    <Txt b s={16} style={{ marginTop: 16, marginBottom: 8 }}>{title} ({rows.length})</Txt>
+    <SectionTitle>{title} ({rows.length})</SectionTitle>
     {rows.length === 0 && <Txt m>{empty}</Txt>}
     {rows.map((r) => (
       <Card key={r.id} onPress={() => open(r)}>

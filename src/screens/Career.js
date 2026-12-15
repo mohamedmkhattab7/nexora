@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Alert, Linking, Switch } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
-import { Screen, Txt, Btn, Card, Chip, Chips, Field, Row } from '../ui';
+import { Screen, Txt, Btn, Card, Chip, Chips, Field, Row, SectionTitle } from '../ui';
 import { useTheme } from '../theme';
 import { useApp } from '../store';
 
@@ -25,7 +25,7 @@ export function ExperienceList({ userId }) {
   const list = experiences.filter((x) => x.userId === userId);
   if (!list.length) return null;
   return (<>
-    <Txt b s={16} style={{ marginTop: 16, marginBottom: 6 }}>Experience & Education</Txt>
+    <SectionTitle>Experience &amp; Education</SectionTitle>
     {list.map((x) => (
       <Card key={x.id}>
         <Txt b>{x.title}</Txt>
@@ -41,7 +41,7 @@ export function PortfolioList({ userId }) {
   const list = portfolio.filter((x) => x.userId === userId);
   if (!list.length) return null;
   return (<>
-    <Txt b s={16} style={{ marginTop: 16, marginBottom: 6 }}>Portfolio</Txt>
+    <SectionTitle>Portfolio</SectionTitle>
     {list.map((x) => (
       <Card key={x.id} onPress={() => openPortfolioItem(fileUrl, x)}>
         <Txt b>{x.title}</Txt>
@@ -77,20 +77,20 @@ export function MyPortfolio() {
 
   return (
     <Screen>
-      <Txt b s={16} style={{ marginBottom: 8 }}>Add a project</Txt>
+      <SectionTitle>Add a project</SectionTitle>
       <Txt m s={13} style={{ marginBottom: 8 }}>كل مشروع جديد بيبدأ "خاص". المهندسين التانيين بيشوفوه دايماً، والشركات بتشوفه بس لو فعّلت السويتش بتاعه.</Txt>
       <Field placeholder="Project title" value={title} onChangeText={setTitle} />
       <Field placeholder="Link (Google Drive, website...)" autoCapitalize="none" keyboardType="url" value={url} onChangeText={setUrl} />
       <Btn title="Add link" onPress={addLink} />
       <Btn title="Upload PDF / Word / image" outline onPress={addFile} />
-      <Txt b s={16} style={{ marginTop: 18, marginBottom: 8 }}>My items ({mine.length})</Txt>
+      <SectionTitle>My items ({mine.length})</SectionTitle>
       {mine.length === 0 && <Txt m>No portfolio items yet.</Txt>}
       {mine.map((x) => (
         <Card key={x.id}>
           <Txt b>{x.title}</Txt>
           <Txt m s={13}>{x.kind === 'link' ? x.url : x.fileName}</Txt>
           <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
-            <Txt s={13}>{x.isPublic ? 'Visible to others' : 'Private'}</Txt>
+            <Txt s={13}>{x.isPublic ? 'Visible to companies' : 'Engineers only'}</Txt>
             <Switch value={x.isPublic} onValueChange={(v) => setPortfolioPublic(x, v)} trackColor={{ true: t.y }} />
           </Row>
           <Row>
@@ -144,7 +144,7 @@ export function MyExperience() {
       <Btn title={editId ? 'Save changes' : 'Add entry'} onPress={save} />
       {editId && <Btn title="Cancel edit" outline onPress={reset} />}
 
-      <Txt b s={16} style={{ marginTop: 18, marginBottom: 8 }}>My entries ({mine.length})</Txt>
+      <SectionTitle>My entries ({mine.length})</SectionTitle>
       {mine.length === 0 && <Txt m>Nothing added yet.</Txt>}
       {mine.map((x) => (
         <Card key={x.id} onPress={() => edit(x)}>

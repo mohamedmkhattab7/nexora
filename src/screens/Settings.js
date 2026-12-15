@@ -168,7 +168,7 @@ export function EditProfile({ navigation }) {
         <Btn title="Add skill" outline onPress={addSkill} />
       </>}
       {isHr && <>
-        <Field label="Company name" helper="Changes are reviewed by the owner." placeholder="Company name" value={f.company} onChangeText={set('company')} />
+        <Field label="Company name" helper="Read-only: it is the company record's name, shared by the whole team. The NEXORA team changes it." placeholder="Company name" value={f.company} editable={false} style={{ opacity: 0.7 }} />
         <Field label="LinkedIn profile" helper="Your company page or your own profile." placeholder="LinkedIn profile" autoCapitalize="none" value={f.linkedin} onChangeText={set('linkedin')} />
         <Field label="Your job position" helper="For example HR Manager." placeholder="Your job position" value={f.title} onChangeText={set('title')} />
       </>}

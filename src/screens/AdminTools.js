@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { View, Alert, Switch, Linking } from 'react-native';
-import { Screen, Txt, Btn, Card, Chip, Chips, Field, Row, Banner } from '../ui';
+import { Screen, Txt, Btn, Card, Chip, Chips, Field, Row, Banner, Loading, SectionTitle } from '../ui';
 import { useTheme } from '../theme';
 import { useApp } from '../store';
 
-const Head = ({ children }) => <Txt b s={16} style={{ marginTop: 18, marginBottom: 8 }}>{children}</Txt>;
+const Head = SectionTitle;
 
 export function AdminTools({ navigation }) {
   const {
@@ -48,7 +48,7 @@ export function AdminTools({ navigation }) {
   return (
     <Screen>
       <Head>Overview</Head>
-      {!stats && <Txt m>Loading...</Txt>}
+      {!stats && <Loading />}
       {stats && stats.ok === false && <Txt m>Statistics are for the owner only.</Txt>}
       {stats && stats.ok !== false && <Row style={{ flexWrap: 'wrap' }}>
         {[['Users', stats.users], ['Jobs', stats.jobs], ['Companies', stats.companies], ['Applications', stats.applications],
@@ -69,7 +69,7 @@ export function AdminTools({ navigation }) {
           </Row>
         ))}
         <Txt m s={13}>سعر الـfeatured بقى بالكريدت (تحت). الرقم القديم featured_price مش مستخدم في أي حساب.</Txt>
-        <Field label="Credits per featured job" helper="Charged once when the job is posted (7 days featured). Free while the office plan has featured jobs left." keyboardType="numeric" value={fcost} onChangeText={setFcost} />
+        <Field label="Credits per featured job" helper="Charged once when the featured request is approved (the 7 featured days start then), not when the job is posted. Free while the office plan still has featured jobs left this month." keyboardType="numeric" value={fcost} onChangeText={setFcost} />
         <Btn title="Save credits per featured job" outline onPress={() => updateSetting('featured_credit_cost', Math.max(0, parseInt(fcost, 10) || 0))} />
         <Field label="Seats without an office plan" helper="Team members a company without a plan may have." keyboardType="numeric" value={seats} onChangeText={setSeats} />
         <Btn title="Save seats" outline onPress={() => updateSetting('default_company_users', Math.max(1, parseInt(seats, 10) || 1))} />
@@ -77,7 +77,7 @@ export function AdminTools({ navigation }) {
 
       <Head>Scheduled jobs (cron)</Head>
       <Card>
-        {!cron && <Txt m>Loading...</Txt>}
+        {!cron && <Loading />}
         {cron && cron.pg_cron === false && <Banner tone="err" icon="alert-circle-outline" title="pg_cron مش مفعّل"
           body="Database > Extensions > pg_cron، وبعدها اضغط Fix now." />}
         {cron && cron.pg_cron === true && (cron.missing || []).length === 0 &&
@@ -141,7 +141,7 @@ export function AdminTools({ navigation }) {
           <Txt b numberOfLines={2}>{j.title}</Txt>
           <Txt m s={13}>{j.company} · {j.featuredUntil ? 'until ' + j.featuredUntil : 'no end date'}</Txt>
           <Btn small outline danger title="Remove featured" style={{ marginTop: 8, alignSelf: 'flex-start' }}
-            onPress={() => Alert.alert('Remove featured?', 'The company is not refunded automatically.',
+            onPress={() => Alert.alert('Remove featured?', 'The unused days are refunded pro rata (fee × days left ÷ 7). Nothing is refunded if the featured job was free on their plan or no days were left.',
               [{ text: 'Cancel', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: async () => show(await adminUnfeature(j.id), 'Featured removed.') }])} />
         </Card>
       ))}
@@ -300,7 +300,7 @@ export function AdminPlans() {
       [{ text: 'Cancel', style: 'cancel' }, { text: 'Confirm', onPress: doSell }]);
   };
   if (err) return <Screen><Txt m>{err}</Txt></Screen>;
-  if (!plans) return <Screen><Txt m>Loading...</Txt></Screen>;
+  if (!plans) return <Screen><Loading /></Screen>;
   return (
     <Screen>
       <Head>Plans</Head>
@@ -329,7 +329,7 @@ function CompaniesAdmin() {
       const r = await adminSetCompanyVerified(c.id, !c.verified);
       if (!r.ok) Alert.alert('Failed', r.msg); else load();
     } }]);
-  if (!rows) return <Txt m>Loading...</Txt>;
+  if (!rows) return <Loading />;
   const list = rows.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())).slice(0, 50);
   return (<>
     <Field placeholder="Search company" value={q} onChangeText={setQ} />

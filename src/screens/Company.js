@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useNavigation } from '@react-navigation/native';
-import { Screen, Txt, Btn, Card, Chip, Field, Row, Avatar, EmptyState, Banner, fmtDate } from '../ui';
+import { Screen, Txt, Btn, Card, Chip, Field, Row, Avatar, EmptyState, Banner, fmtDate, Loading, SectionTitle } from '../ui';
+import { useTheme } from '../theme';
 import { useApp } from '../store';
 
 // what each key of plans.limits means (the numbers come from the database, only the wording is here)
@@ -14,10 +15,11 @@ const limitText = (k, v) => `${LIMIT_LABEL[k] || k}: ${v === true ? 'included' :
 
 // a progress bar: used of limit (limit comes from the plan, nothing is typed here)
 const Bar = ({ used, limit }) => {
+  const { t } = useTheme();
   const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   return (
     <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(128,128,128,0.25)', marginTop: 6, overflow: 'hidden' }}>
-      <View style={{ height: 8, width: `${pct}%`, backgroundColor: pct >= 100 ? '#ef4444' : '#FFC21A' }} />
+      <View style={{ height: 8, width: `${pct}%`, backgroundColor: pct >= 100 ? t.err : t.y }} />
     </View>
   );
 };
@@ -122,14 +124,14 @@ export function Plans() {
     );
   };
   if (err) return <Screen><Banner tone="err" icon="alert-circle-outline" title="Could not load the plans" body={err} /></Screen>;
-  if (!rows) return <Screen><Txt m>Loading...</Txt></Screen>;
+  if (!rows) return <Screen><Loading /></Screen>;
   return (
     <Screen>
       {myCompany && <Card><Txt m s={13}>Your balance</Txt><Txt b s={22}>{myCompany.credits} credits</Txt></Card>}
-      <Txt b s={16} style={{ marginTop: 8, marginBottom: 8 }}>Job packs</Txt>
+      <SectionTitle>Job packs</SectionTitle>
       {packs.length === 0 && <Txt m>No packs right now.</Txt>}
       {packs.map((p) => <Plan key={p.code} p={p} />)}
-      <Txt b s={16} style={{ marginTop: 12, marginBottom: 8 }}>Office subscription</Txt>
+      <SectionTitle>Office subscription</SectionTitle>
       {offices.length === 0 && <Txt m>No office plans right now.</Txt>}
       {offices.map((p) => <Plan key={p.code} p={p} />)}
       <Banner icon="information-circle" title="How to subscribe" body="Payment is confirmed by the NEXORA team, then the credits or the subscription are added to your company. The first job each month is free." />
@@ -143,7 +145,7 @@ export function ArchiveList() {
   const navigation = useNavigation();
   const [rows, setRows] = useState(null);
   useEffect(() => { companyArchive().then((r) => (r.ok ? setRows(r.rows) : Alert.alert('Archive', r.msg))); }, []);
-  if (!rows) return <Txt m>Loading...</Txt>;
+  if (!rows) return <Loading />;
   if (rows.length === 0) return <EmptyState icon="archive-outline" title="No archived jobs" body="A job moves here 30 days after it was posted." />;
   return (<>
     {rows.map((j) => (

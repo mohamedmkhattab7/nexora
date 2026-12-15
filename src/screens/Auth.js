@@ -42,8 +42,11 @@ export function Login({ navigation }) {
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [busy, setBusy] = useState(false);
   const go = async () => {
     if (!email || !pw) return Alert.alert('Missing info', 'Enter your email and password.');
-    setBusy(true); const r = await signIn(email, pw); setBusy(false);
-    if (!r.ok) Alert.alert('Login failed', r.msg);
+    setBusy(true); const r = await signIn(email, pw);
+    if (!r.ok) { setBusy(false); return Alert.alert('Login failed', r.msg); }
+    // signed in: the app opens as soon as the profile loads, so keep the button in its waiting state
+    // (and let it go back after 8 seconds in case the profile did not arrive)
+    setTimeout(() => setBusy(false), 8000);
   };
   return (
     <Screen>
@@ -83,7 +86,10 @@ export function Role({ navigation }) {
 export function Register({ route }) {
   const [agreed, setAgreed] = useState(false);
   const { role } = route.params;
-  const { signUp } = useApp();
+  const { signUp, verifySignup, resendSignup } = useApp();
+  const [step, setStep] = useState('form');   // 'form' -> 'code' when the email code is needed
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ name: '', email: '', password: '', phone: '', city: '', title: '', exp: '', company: '', linkedin: '', dept: 'Electrical', currentCompany: '' });
   const set = (k) => (v) => setF((p) => ({ ...p, [k]: v }));
   const go = async () => {
@@ -91,9 +97,34 @@ export function Register({ route }) {
     if (role === 'hr' && (!f.company || !f.linkedin)) return Alert.alert('Missing info', 'Company name and LinkedIn profile are required for HR accounts.');
     const meta = { role, name: f.name, phone: f.phone, dept: f.dept, title: f.title, city: f.city, exp: f.exp ? +f.exp : 0, company: f.company, linkedin: f.linkedin, current_company: f.currentCompany };
     const r = await signUp(f.email, f.password, meta);
-    if (!r.ok) Alert.alert('Sign up failed', r.msg);
-    else if (r.msg) Alert.alert('Almost there', r.msg);
+    if (!r.ok) return Alert.alert('Sign up failed', r.msg);
+    if (r.session) return;          // the account is signed in already: the app opens by itself
+    setStep('code');                // no session yet: the 6-digit code from the email comes next
   };
+  const confirm = async () => {
+    if (code.trim().length < 6) return Alert.alert('Check the code', 'Enter the 6-digit code we emailed you.');
+    setBusy(true);
+    const r = await verifySignup(f.email, code);
+    setBusy(false);
+    // when it works the session arrives and the app opens on its own; if not, the code can be typed again
+    if (!r.ok) Alert.alert('Code did not work', r.msg);
+  };
+  const resend = async () => {
+    setBusy(true);
+    const r = await resendSignup(f.email);
+    setBusy(false);
+    Alert.alert(r.ok ? 'Sent' : 'Failed', r.ok ? 'We emailed a new code to ' + f.email + '.' : r.msg);
+  };
+  if (step === 'code') return (
+    <Screen>
+      <Txt b s={22} style={{ textAlign: 'center', marginTop: 10 }}>Confirm your email</Txt>
+      <Txt m style={{ textAlign: 'center', marginTop: 4, marginBottom: 18 }}>We emailed a 6-digit code to {f.email}. Enter it below to finish creating your account.</Txt>
+      <Field placeholder="6-digit code" keyboardType="number-pad" value={code} onChangeText={setCode} />
+      <Btn title={busy ? 'Please wait...' : 'Confirm account'} onPress={busy ? undefined : confirm} />
+      <Btn title="Send a new code" outline onPress={busy ? undefined : resend} />
+      <Btn title="Change email" outline onPress={() => { setStep('form'); setCode(''); }} />
+    </Screen>
+  );
   return (
     <Screen>
       <Field label="Full name" helper="As it should appear to companies." placeholder="Full name" value={f.name} onChangeText={set('name')} />

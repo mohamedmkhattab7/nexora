@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Linking, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Screen, Txt, Btn, Card, Row, Chip, Avatar, Verified, Header } from '../ui';
+import { Screen, Txt, Btn, Card, Row, Chip, Avatar, Verified, Header, SectionTitle } from '../ui';
 import { useTheme } from '../theme';
 import { useApp, DEPTS, verifyKindLabel } from '../store';
 
@@ -30,7 +30,7 @@ export function AdminDashboard({ navigation }) {
   const { users, jobs, apps, deleteJob } = useApp();
   const { t } = useTheme();
   const people = users.filter((u) => u.role !== 'admin');
-  const stats = [['Total Users', people.length, 'people', t.blue], ['Total Jobs', jobs.length, 'briefcase', t.y], ['Companies', users.filter((u) => u.role === 'hr').length, 'business', t.ok], ['Applications', apps.length, 'paper-plane', '#a855f7']];
+  const stats = [['Total Users', people.length, 'people', t.blue], ['Total Jobs', jobs.length, 'briefcase', t.y], ['Companies', users.filter((u) => u.role === 'hr').length, 'business', t.ok], ['Applications', apps.length, 'paper-plane', t.purple]];
   const pending = people.filter((u) => u.verified === 'Pending Review');
   const eng = people.filter((u) => u.role === 'engineer');
   return (
@@ -42,7 +42,7 @@ export function AdminDashboard({ navigation }) {
       </View>
       <Btn title="Business, reports & users" onPress={() => navigation.navigate('AdminTools')} />
       <Btn title="Plans & company credits" outline onPress={() => navigation.navigate('AdminPlans')} />
-      <Txt b s={16} style={{ marginTop: 16, marginBottom: 8 }}>Top engineering departments</Txt>
+      <SectionTitle>Top engineering departments</SectionTitle>
       <Card>
         {DEPTS.map((d) => {
           const n = eng.filter((u) => u.dept === d).length; const pct = eng.length ? Math.round((n / eng.length) * 100) : 0;
@@ -50,13 +50,13 @@ export function AdminDashboard({ navigation }) {
             <View style={{ height: 6, borderRadius: 3, backgroundColor: t.chip }}><View style={{ height: 6, borderRadius: 3, width: `${pct}%`, backgroundColor: t.y }} /></View></View>;
         })}
       </Card>
-      <Txt b s={16} style={{ marginVertical: 8 }}>Verification requests</Txt>
+      <SectionTitle>Verification requests</SectionTitle>
       {pending.length === 0 && <Txt m>No pending requests.</Txt>}
       {pending.map((u) => <PendingCard key={u.id} u={u} />)}
-      <Txt b s={16} style={{ marginVertical: 8 }}>Jobs management</Txt>
+      <SectionTitle>Jobs management</SectionTitle>
       {jobs.map((j) => <Card key={j.id}><Row style={{ justifyContent: 'space-between' }}><View style={{ flex: 1 }}><Txt b>{j.title}</Txt><Txt m s={13}>{j.company}</Txt></View><Chip label="Delete" onPress={() => Alert.alert('Delete job?', `"${j.title}" and all its applications will be removed.`, [
   { text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => deleteJob(j.id) }])} /></Row></Card>)}
-      <Txt b s={16} style={{ marginVertical: 8 }}>Users</Txt>
+      <SectionTitle>Users</SectionTitle>
       {people.map((u) => <Card key={u.id}><Row style={{ justifyContent: 'space-between' }}><Row><Txt b>{u.name} </Txt><Verified on={u.verified === 'Verified'} /></Row><Chip label={u.verified || 'n/a'} /></Row><Txt m s={13}>{u.role}</Txt></Card>)}
     </Screen>
   );

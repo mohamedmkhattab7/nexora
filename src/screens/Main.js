@@ -3,7 +3,7 @@ import { View, Alert, Switch, Linking, TouchableOpacity, Image, FlatList, Share,
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { Screen, Txt, Btn, Card, Chip, Chips, Field, Row, Avatar, SearchBar, HScroll, Verified, Tabs, Bell, Header, ImageBackground, deptArt, EmptyState, LoadError, timeAgo, Banner, fmtDate, isExpired } from '../ui';
+import { Screen, Txt, Btn, Card, Chip, Chips, Field, Row, Avatar, SearchBar, HScroll, Verified, Tabs, Bell, Header, ImageBackground, deptArt, EmptyState, LoadError, timeAgo, Banner, fmtDate, isExpired, Loading, SectionTitle } from '../ui';
 import { useTheme } from '../theme';
 import { PUBLIC_SITE_URL } from '../config';
 import { useApp, DEPTS, TYPES, PAGE_SIZE, availableLabel } from '../store';
@@ -25,11 +25,8 @@ const askReport = (submit) => Alert.alert('Report', 'Why are you reporting this?
   { text: 'Cancel', style: 'cancel' },
 ]);
 // darker shades on light backgrounds so the status text is readable
-const statusColor = (s, t) => {
-  const L = !t.dark;
-  return ({ Accepted: L ? '#15803d' : t.ok, Shortlisted: L ? '#15803d' : t.ok, Rejected: L ? '#b91c1c' : t.err,
-    Withdrawn: t.mut, Interview: L ? '#7e22ce' : '#a855f7', Viewed: L ? '#1d4ed8' : t.blue }[s] || t.chipx);
-};
+const statusColor = (s, t) => ({ Accepted: t.ok, Shortlisted: t.ok, Rejected: t.err,
+  Withdrawn: t.mut, Interview: t.purple, Viewed: t.blue }[s] || t.chipx);
 const Badge = ({ s }) => { const { t } = useTheme(); return <Chip label={s} color={statusColor(s, t)} />; };
 const viewCv = async (cvAccess, fileUrl, u) => {
   const r = await cvAccess(u.id);               // the server checks that this viewer may open the CV
@@ -128,7 +125,7 @@ export function Home({ navigation }) {
         </Row>
         <Btn title="Post a Job" onPress={() => navigation.navigate('PostJob')} />
         <Btn title="Manage My Jobs" outline onPress={() => navigation.navigate('MyJobs')} />
-        <Txt b s={16} style={{ marginTop: 18, marginBottom: 8 }}>Latest applicants</Txt>
+        <SectionTitle>Latest applicants</SectionTitle>
         {recent.length === 0 && <Txt m>No applicants yet.</Txt>}
         {recent.map((a) => <Card key={a.id} onPress={() => navigation.navigate('Applicants', { id: a.jobId })}><Txt b>{userOf(a.userId)?.name}</Txt><Txt m s={13}>{jobOf(a.jobId)?.title} · {a.date}</Txt></Card>)}
       </Screen>
@@ -140,7 +137,7 @@ export function Home({ navigation }) {
   const feat = open.filter((j) => j.featured);
   const rest = open.filter((j) => !j.featured && j.dept !== me.dept).slice(0, 5);
   const mineApps = apps.filter((a) => a.userId === me.id);
-  const Sec = ({ title, data }) => data.length ? <><Txt b s={16} style={{ marginTop: 10, marginBottom: 8 }}>{title}</Txt>{data.map((j) => <JobCard key={j.id} job={j} nav={navigation} />)}</> : null;
+  const Sec = ({ title, data }) => data.length ? <><SectionTitle>{title}</SectionTitle>{data.map((j) => <JobCard key={j.id} job={j} nav={navigation} />)}</> : null;
   return (
     <Screen>{head}{errBanner}
       {me.role === 'engineer' && me.verified !== 'Verified' && <Banner icon="shield-checkmark-outline"
@@ -151,7 +148,7 @@ export function Home({ navigation }) {
       <Sec title="Featured jobs" data={feat} />
       <Sec title="Matched to your skills" data={match} />
       <Sec title="New jobs" data={rest} />
-      {mineApps.length > 0 && <><Txt b s={16} style={{ marginTop: 10, marginBottom: 8 }}>Application updates</Txt>
+      {mineApps.length > 0 && <><SectionTitle>Application updates</SectionTitle>
         {mineApps.slice(-3).map((a) => <Card key={a.id}><Row style={{ justifyContent: 'space-between' }}><Txt b style={{ flex: 1 }}>{jobOf(a.jobId)?.title}</Txt><Badge s={a.status} /></Row></Card>)}</>}
     </Screen>
   );
@@ -363,7 +360,7 @@ export function Jobs({ navigation }) {
       }} />}
       <FlatList data={shown} keyExtractor={(j) => j.id}
         ListHeaderComponent={settings.ads_enabled && ads[0] ? <Sponsored ad={ads[0]} /> : null}
-        ListEmptyComponent={<EmptyState icon="briefcase-outline" title={loading ? 'Loading...' : 'No jobs match your filters'} body={loading ? '' : 'Try removing a filter.'} />}
+        ListEmptyComponent={loading ? <Loading /> : <EmptyState icon="briefcase-outline" title="No jobs match your filters" body="Try removing a filter." />}
         ListFooterComponent={hasMore ? <Btn title={loading ? 'Loading...' : 'Load more'} outline onPress={() => !loading && load(page + 1)} /> : null}
         renderItem={({ item }) => <JobCard job={item} nav={navigation} />} />
     </Screen>
@@ -509,7 +506,7 @@ export function Profile({ navigation }) {
       <View style={{ alignItems: 'center', marginBottom: 10 }}>
         <TouchableOpacity onPress={pickPhoto}>
           <Avatar name={me.name} uri={me.avatarUrl} size={96} />
-          <View style={{ position: 'absolute', right: 8, bottom: 0, backgroundColor: t.y, borderRadius: 12, padding: 4 }}><Ionicons name="camera" size={14} color="#1a1300" /></View>
+          <View style={{ position: 'absolute', right: 8, bottom: 0, backgroundColor: t.y, borderRadius: 12, padding: 4 }}><Ionicons name="camera" size={14} color={t.ink} /></View>
         </TouchableOpacity>
         <Row style={{ marginTop: 8 }}><Txt b s={21}>{me.name} </Txt><Verified on={me.verified === 'Verified'} size={19} /></Row>
         <Txt m>{me.role === 'hr' ? `${me.title || 'HR'} · ${me.company || ''}` : me.title || me.role}</Txt>

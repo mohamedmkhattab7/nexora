@@ -117,7 +117,7 @@ function Root() {
             <Stack.Screen name="CompanyPage" component={CompanyPage} options={{ title: 'Company' }} />
             <Stack.Screen name="Verify" component={Verify} options={{ title: 'Verify your account' }} />
             <Stack.Screen name="ContactRequests" component={ContactRequests} options={{ title: 'Contact requests' }} />
-            <Stack.Screen name="CompanyRequests" component={CompanyRequests} options={{ title: 'Contact requests' }} />
+            <Stack.Screen name="CompanyRequests" component={CompanyRequests} options={{ title: 'Contact requests sent' }} />
             <Stack.Screen name="MyCompany" component={MyCompany} options={{ title: 'My company' }} />
             <Stack.Screen name="Plans" component={Plans} options={{ title: 'Plans' }} />
             <Stack.Screen name="Archive" component={Archive} options={{ title: 'Archive' }} />

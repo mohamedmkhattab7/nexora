@@ -150,19 +150,32 @@ export function AppProvider({ children }) {
       return;
     }
     // Only the people this user needs: themselves, the companies behind their jobs, and applicants to their jobs.
-    const me0 = await supabase.from('profiles').select('role').eq('id', id).maybeSingle();
-    const isAdmin = me0.data?.role === 'admin';
-    const [hrs, appUsers] = await Promise.all([
+    const [me0, hrs, appUsers] = await Promise.all([
+      supabase.from('profiles').select('role').eq('id', id).maybeSingle(),
       supabase.from('jobs').select('hr_id'),
       supabase.from('applications').select('user_id'),
     ]);
+    const isAdmin = me0.data?.role === 'admin';
     const ids = [...new Set([id, ...(hrs.data || []).map((x) => x.hr_id), ...(appUsers.data || []).map((x) => x.user_id)])];
-    const [p, c, j, a, n, pf, ex, st, ad, sb, rp, fr, sv, hs, sr, cvv, al] = await Promise.all([
+    // phase 1: the five tables the first screen shows. The app can open as soon as they land.
+    const [p, c, j, a, n] = await Promise.all([
       isAdmin ? supabase.from('profiles').select(PROFILE_COLS).limit(1000) : supabase.from('profiles').select(PROFILE_COLS).in('id', ids),
       isAdmin ? supabase.from('contacts').select('*').limit(1000) : supabase.from('contacts').select('*').in('user_id', ids),
       supabase.from('jobs').select('*').order('created_on', { ascending: false }),
       supabase.from('applications').select('*'),
       supabase.from('notifications').select('*').eq('user_id', id).order('created_at', { ascending: false }),
+    ]);
+    const cmap = Object.fromEntries((c.data || []).map((x) => [x.user_id, x]));
+    // company side (HR) or engineer side: requests, and the company dashboard for HR
+    const myRole = (p.data || []).find((x) => x.id === id)?.role;
+    setUsers((p.data || []).map((x) => mapUser(x, cmap[x.id])));
+    setJobs((j.data || []).map(mapJob));
+    setApps((a.data || []).map(mapApp));
+    setNotes((n.data || []).map(mapNote));
+    setLoadError([p, c, j, a, n].find((x) => x.error) ? 'Some data did not load.' : null);
+    setReady(true);   // the first screen has what it needs; the rest fills in behind it
+    // phase 2: everything else
+    const [pf, ex, st, ad, sb, rp, fr, sv, hs, sr, cvv, al, mc, mem] = await Promise.all([
       supabase.from('portfolio_items').select('*').order('created_at', { ascending: false }),
       supabase.from('experiences').select('*').order('start_date', { ascending: false }),
       supabase.from('app_settings').select('*'),
@@ -175,28 +188,13 @@ export function AppProvider({ children }) {
       supabase.from('saved_searches').select('*'),
       supabase.from('cv_views').select('application_id'),
       supabase.from('audit_log').select('*').order('created_at', { ascending: false }).limit(40),
+      supabase.rpc('my_cv'),   // the CV file name and path are private: only the owner reads them, through a function
+      myRole === 'engineer' ? supabase.rpc('my_membership') : Promise.resolve({ data: null }),   // a team, if they are in one
     ]);
-    const cmap = Object.fromEntries((c.data || []).map((x) => [x.user_id, x]));
-    // the CV file name and path are private: only the owner reads them, through a function
-    const mc = await supabase.rpc('my_cv');
-    // company side (HR) or engineer side: requests, and the company dashboard for HR
-    const myRole = (p.data || []).find((x) => x.id === id)?.role;
-    // an engineer may belong to a company team (approved by the owner): then the company dashboard is theirs too
-    const mem = myRole === 'engineer' ? await supabase.rpc('my_membership') : { data: null };
-    setMembership(mem.data && mem.data.status && mem.data.status !== 'none' ? mem.data : null);
-    const [rq, mco] = await Promise.all([
-      myRole === 'hr' ? supabase.rpc('company_requests') : myRole === 'engineer' ? supabase.rpc('engineer_requests') : Promise.resolve({ data: [] }),
-      myRole === 'hr' || mem.data?.status === 'approved' ? supabase.rpc('my_company') : Promise.resolve({ data: null }),
-    ]);
-    setContactReqs(Array.isArray(rq.data) ? rq.data : []);
-    setMyCompany(mco.data && mco.data.ok ? mco.data : null);
     setUsers((p.data || []).map((x) => {
       const u = mapUser(x, cmap[x.id]);
       return x.id === id && mc.data ? { ...u, cv: mc.data.name || null, cvPath: mc.data.path || null } : u;
     }));
-    setJobs((j.data || []).map(mapJob));
-    setApps((a.data || []).map(mapApp));
-    setNotes((n.data || []).map(mapNote));
     setPortfolio((pf.data || []).map(mapPortfolio));
     setExperiences((ex.data || []).map(mapExp));
     const sm = Object.fromEntries((st.data || []).map((r) => [r.key, r.value]));
@@ -210,7 +208,14 @@ export function AppProvider({ children }) {
     setSearches(sr.data || []);
     setViewed((cvv.data || []).map((x) => x.application_id));
     setAudit(al.data || []);
-    const failed = [p, c, j, a, n, pf, ex, st, ad, sb, rp, fr, sv, hs, sr, cvv, al].find((x) => x.error);
+    setMembership(mem.data && mem.data.status && mem.data.status !== 'none' ? mem.data : null);
+    const [rq, mco] = await Promise.all([
+      myRole === 'hr' ? supabase.rpc('company_requests') : myRole === 'engineer' ? supabase.rpc('engineer_requests') : Promise.resolve({ data: [] }),
+      myRole === 'hr' || mem.data?.status === 'approved' ? supabase.rpc('my_company') : Promise.resolve({ data: null }),
+    ]);
+    setContactReqs(Array.isArray(rq.data) ? rq.data : []);
+    setMyCompany(mco.data && mco.data.ok ? mco.data : null);
+    const failed = [p, c, j, a, n, pf, ex, st, ad, sb, rp, fr, sv, hs, sr, cvv, al, mc, mem].find((x) => x.error);
     setLoadError(failed ? 'Some data did not load.' : null);
   }, []);
 
@@ -221,9 +226,9 @@ export function AppProvider({ children }) {
       if (alive) setUid(id);
       await load(id);
     };
-    const timeout = new Promise((r) => setTimeout(() => r({ data: { session: null }, slow: true }), 8000));
-    Promise.race([supabase.auth.getSession(), timeout])
-      .then(({ data }) => sync(data.session))
+    supabase.auth.getSession()
+      .then(({ data }) => sync(data?.session || null))
+      .catch(() => sync(null))
       .finally(() => { if (alive) setReady(true); });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => sync(s));
     return () => { alive = false; sub.subscription.unsubscribe(); };
@@ -234,11 +239,20 @@ export function AppProvider({ children }) {
   useEffect(() => {
     if (!uid) return;
     const ch = supabase.channel('notes-' + uid)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` },
-        () => load(uid))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` },
+        (payload) => {
+          if (payload?.eventType === 'DELETE') {
+            const gone = payload?.old?.id;
+            if (gone) setNotes((ns) => ns.filter((n) => n.id !== gone));
+            return;
+          }
+          if (!payload?.new?.id) return;
+          const note = mapNote(payload.new);
+          setNotes((ns) => (ns.some((n) => n.id === note.id) ? ns.map((n) => (n.id === note.id ? note : n)) : [note, ...ns]));
+        })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, [uid, load]);
+  }, [uid]);
 
   useEffect(() => {
     if (!uid) return;
@@ -251,16 +265,19 @@ export function AppProvider({ children }) {
 
   const me = users.find((u) => u.id === uid) || null;
 
-  const rpc = async (fn, args) => {
+  // after a write: either wait for the full reload (default) or let it run behind the screen
+  const refresh = () => { load(uid).catch(() => {}); };
+  const rpc = async (fn, args, opts) => {
     const { data, error } = await supabase.rpc(fn, args);
-    await load(uid);
     if (error) return fail(error.message);
+    if (opts && opts.bg) refresh(); else await load(uid);
     return data ?? { ok: true };
   };
-  const run = async (q) => {
+  const run = async (q, opts) => {
     const { error } = await q;
-    await load(uid);
-    return error ? fail(error.message) : { ok: true };
+    if (error) return fail(error.message);
+    if (opts && opts.bg) refresh(); else await load(uid);
+    return { ok: true };
   };
   const uploadFile = async (bucket, path, uri, mime) => {
     const b64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
@@ -275,7 +292,11 @@ export function AppProvider({ children }) {
     ready, me, users, jobs, apps, notes, portfolio, experiences, settings, ads,
     contactReqs, myCompany, membership,
     requestContact: (engineerId, jobId, msg) => rpc('request_contact', { p_engineer: engineerId, p_job: jobId || null, p_msg: msg || null }),
-    respondContact: (id, accept) => rpc('respond_contact', { p_id: id, p_accept: !!accept }),
+    respondContact: async (id, accept) => {
+      const res = await rpc('respond_contact', { p_id: id, p_accept: !!accept }, { bg: true });
+      if (res.ok) setContactReqs((rs) => rs.map((r) => (r.id === id ? { ...r, status: accept ? 'accepted' : 'declined' } : r)));
+      return res;
+    },
     adminGrantPack: (companyId, planCode, ref) => rpc('admin_grant_pack', { p_company: companyId, p_plan: planCode, p_ref: ref || null }),
     adminAssignOffice: (companyId, planCode, months) => rpc('admin_assign_office', { p_company: companyId, p_plan: planCode, p_months: months || 1 }),
     // company teams: an engineer asks to post for their team, the owner approves (seats are checked on the server)
@@ -340,7 +361,13 @@ export function AppProvider({ children }) {
       try { await load(id); } catch (e) { /* the screens show their own error banner */ }
       setReady(true);
     },
-    markAllRead: () => rpc('mark_notifications_read', {}),
+    markAllRead: async () => {
+      const { error } = await supabase.rpc('mark_notifications_read', {});
+      if (error) return fail(error.message);
+      const now = new Date().toISOString();
+      setNotes((ns) => ns.map((n) => (n.readAt ? n : { ...n, readAt: now })));
+      return { ok: true };
+    },
     subscriptions: subs, reports, featuredRequests: feats, saved, history, searches, viewedApps: viewed, audit,
     userOf, jobOf,
     activeCount: (jobId) => apps.filter((a) => a.jobId === jobId && a.status !== 'Withdrawn').length,
@@ -353,7 +380,16 @@ export function AppProvider({ children }) {
     signUp: async (email, password, meta) => {
       const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: meta } });
       if (error) return fail(error.message);
-      return { ok: true, msg: data.session ? '' : 'Check your email to confirm your account, then log in.' };
+      return { ok: true, session: !!data.session, msg: data.session ? '' : 'Enter the 6-digit code we emailed you.' };
+    },
+    // the code that arrives by email after signUp: it confirms the address and signs the account in
+    verifySignup: async (email, code) => {
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'signup' });
+      return error ? fail(error.message) : { ok: true };
+    },
+    resendSignup: async (email) => {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
+      return error ? fail(error.message) : { ok: true };
     },
     logout: async () => {
       if (pushToken.current) await supabase.from('push_tokens').delete().eq('token', pushToken.current);
@@ -375,9 +411,16 @@ export function AppProvider({ children }) {
         current_company: f.currentCompany || null,
         university: f.university || null, grad_year: f.gradYear ? +f.gradYear : null,
         ...(me?.role === 'engineer' ? { looking: !!f.looking, available_in: f.availableIn || null, relocate: !!f.relocate } : {}),
-      }).eq('id', uid));
+      }).eq('id', uid), { bg: true });
       if (!r.ok) return r;
-      return run(supabase.from('contacts').update({ phone: f.phone || null }).eq('user_id', uid));
+      const r2 = await run(supabase.from('contacts').update({ phone: f.phone || null }).eq('user_id', uid), { bg: true });
+      if (r2.ok) setUsers((list) => list.map((u) => (u.id !== uid ? u : { ...u,
+        name: f.name, title: f.title || '', city: f.city || '', exp: f.exp || 0, summary: f.summary || '',
+        dept: f.dept || null, specialization: f.specialization || '', skills: f.skills || [],
+        skillLevels: f.skillLevels || {}, company: f.company || null, linkedin: f.linkedin || null,
+        currentCompany: f.currentCompany || '', phone: f.phone || null,
+        ...(me?.role === 'engineer' ? { looking: !!f.looking, availableIn: f.availableIn || null, relocate: !!f.relocate } : {}) })));
+      return r2;
     },
     uploadAvatar: async (rawUri) => {
       // shrink photos to 200px, quality 60%, before upload
@@ -389,9 +432,14 @@ export function AppProvider({ children }) {
       if (!up.ok) return up;
       return run(supabase.from('profiles').update({ avatar_path: path }).eq('id', uid));
     },
-    toggleSave: (jobId) => saved.includes(jobId)
-      ? run(supabase.from('saved_jobs').delete().eq('user_id', uid).eq('job_id', jobId))
-      : run(supabase.from('saved_jobs').insert({ user_id: uid, job_id: jobId })),
+    toggleSave: async (jobId) => {
+      const on = saved.includes(jobId);
+      const res = await run(on
+        ? supabase.from('saved_jobs').delete().eq('user_id', uid).eq('job_id', jobId)
+        : supabase.from('saved_jobs').insert({ user_id: uid, job_id: jobId }), { bg: true });
+      if (res.ok) setSaved((list) => (on ? list.filter((x) => x !== jobId) : [...list, jobId]));
+      return res;
+    },
     setPushEnabled: (v) => run(supabase.from('profiles').update({ push_enabled: v }).eq('id', uid)),
     uploadCv: async (asset) => {
       const maxMb = Number(settings.cv_max_mb) || DEFAULT_SETTINGS.cv_max_mb;
@@ -458,7 +506,7 @@ export function AppProvider({ children }) {
     deleteExperience: (id) => run(supabase.from('experiences').delete().eq('id', id)),
 
     // ----- jobs & applications -----
-    apply: (jobId) => rpc('apply_job', { p_job: jobId }),
+    apply: (jobId) => rpc('apply_job', { p_job: jobId }, { bg: true }),
     withdraw: (appId) => rpc('withdraw_application', { p_app: appId }),
     setStatus: (appId, status) => rpc('set_status', { p_app: appId, p_status: status }),
     markCvViewed: (appId) => rpc('view_cv', { p_app: appId }),
